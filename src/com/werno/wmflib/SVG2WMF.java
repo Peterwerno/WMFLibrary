@@ -595,6 +595,15 @@ public class SVG2WMF extends DefaultHandler {
         }
     }
 
+    /**
+     * When the parsing of the SVG has finished, add the EOF record and that's
+     * it.
+     */
+    @Override
+    public void endDocument() {
+        wmf.addRecord(new EOF());
+    }
+
 
     /**
      * Converts a SVG to a WMF with given source input stream and destination
