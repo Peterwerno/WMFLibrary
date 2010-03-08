@@ -39,12 +39,31 @@ import com.werno.wmflib.WMFConstants;
  * @author Peter Werno
  */
 public class DIBitmap implements RecordObject {
+    /** Properties */
+    BitmapCoreHeader coreHeader;
+    BitmapInfoHeader infoHeader;
+
     public void write(OutputStream out) throws IOException {
-        // TODO: Code this
+        if(this.coreHeader != null)
+            this.coreHeader.write(out);
+        else
+            this.infoHeader.write(out);
+
+        // TODO: Code the rest
     }
 
     public void read(InputStream in) throws IOException {
-        // TODO: Code this
+        int headerSize = WMFConstants.readLittleEndianInt(in);
+
+        if(headerSize == 0x000C) {
+            this.coreHeader = new BitmapCoreHeader();
+            this.coreHeader.read(in);
+        }
+        else {
+            this.infoHeader = new BitmapInfoHeader();
+            this.infoHeader.read(in);
+        }
+        // TODO: Code the rest (how is the color information coded, the documentation is a bit unclear here!
     }
 
     public short getSize() {
