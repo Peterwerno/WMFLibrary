@@ -115,7 +115,7 @@ public class WMFContainer {
         this.maxRecordSize = 0;
 
         while(!eof) {
-            int length = WMFConstants.readLitteEndianInt(in);
+            int length = WMFConstants.readLittleEndianInt(in);
             short function = WMFConstants.readLittleEndianShort(in);
 
             if((length == Placeable.PLACEABLE_KEY) && first) {

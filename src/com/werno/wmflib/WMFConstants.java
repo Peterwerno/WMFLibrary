@@ -178,7 +178,7 @@ public class WMFConstants {
      * @return the int value (int)
      * @throws IOException
      */
-    public static int readLitteEndianInt(InputStream in) throws IOException {
+    public static int readLittleEndianInt(InputStream in) throws IOException {
         int byte1 = in.read();
         int byte2 = in.read();
         int byte3 = in.read();
