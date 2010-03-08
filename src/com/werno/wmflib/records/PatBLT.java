@@ -448,7 +448,7 @@ public class PatBLT extends ShapeRecord implements Record {
      */
     public void read(InputStream in) throws IOException {
         // size and type already read
-        this.rasterOperation = WMFConstants.readLitteEndianInt(in);
+        this.rasterOperation = WMFConstants.readLittleEndianInt(in);
         this.height = WMFConstants.readLittleEndianShort(in);
         this.width = WMFConstants.readLittleEndianShort(in);
         this.y = WMFConstants.readLittleEndianShort(in);

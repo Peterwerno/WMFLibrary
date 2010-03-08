@@ -270,7 +270,7 @@ public class Placeable extends ShapeRecord implements Record {
         // Read INCH (twips)
         this.twips = WMFConstants.readLittleEndianShort(in);
         // 32bit reserved
-        WMFConstants.readLitteEndianInt(in);
+        WMFConstants.readLittleEndianInt(in);
         short checksum = WMFConstants.readLittleEndianShort(in);
         // Forget about the checksum for now
     }

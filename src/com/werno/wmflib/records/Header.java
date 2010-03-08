@@ -141,11 +141,11 @@ public class Header extends ShapeRecord implements Record {
         // Type, headersize and version have already been read
 
         // Total Record size (ignored, as it is being calculated by the container
-        WMFConstants.readLitteEndianInt(in);
+        WMFConstants.readLittleEndianInt(in);
         // ObjectCount (ignored, as it is being calculated by the container
         WMFConstants.readLittleEndianShort(in);
         // Max record size (ignored, as it is being calculated by the container
-        WMFConstants.readLitteEndianInt(in);
+        WMFConstants.readLittleEndianInt(in);
         // Number of members (ignored)
         WMFConstants.readLittleEndianShort(in);
     }
