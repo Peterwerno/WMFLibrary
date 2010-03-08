@@ -31,6 +31,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 
 import com.werno.wmflib.WMFConstants;
+import com.werno.wmflib.records.objects.Region;
 
 /**
  * This class implements the create region record
@@ -38,23 +39,76 @@ import com.werno.wmflib.WMFConstants;
  * @author Peter Werno
  */
 public class CreateRegion extends ObjectRecord implements Record {
+    /** Properties */
+    Region region;
+
+    /**
+     * Creates a new (blank) instance of Region. The properties can then be set
+     * via the read method or the property setters
+     */
     public CreateRegion() {
-        throw new Error("This class hasn't been coded yet");
+        this.region = null;
     }
 
+    /**
+     * Creates a new instance of Region with all properties preset
+     *
+     * @param region (Region) the region
+     */
+    public CreateRegion(Region region) {
+        this.region = region;
+    }
+
+    /**
+     * Setter for the property region
+     *
+     * @param region (Region) new value of the property region
+     */
+    public void setRegion(Region region) {
+        this.region = region;
+    }
+
+    /**
+     * Getter for the property region
+     *
+     * @return the value of the property region (Region)
+     */
+    public Region getRegion() {
+        return this.region;
+    }
+
+    /**
+     * Writes the CreateRegion record to a stream
+     *
+     * @param out (OutputStream) the stream
+     * @throws IOException
+     */
     public void write(OutputStream out) throws IOException {
         int size = getSize();
 
         WMFConstants.writeLittleEndian(out, size);
         WMFConstants.writeLittleEndian(out, WMFConstants.WMF_RECORD_CREATEREGION);
-        throw new Error("This class hasn't been coded yet");
+        this.region.write(out);
     }
 
+    /**
+     * Reads the CreateRegion record from a stream
+     *
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
     public void read(InputStream in) throws IOException {
-        throw new Error("This class hasn't been coded yet");
+        // Assume that size and type have already been read
+        this.region = new Region();
+        this.region.read(in);
     }
 
+    /**
+     * Returns the size of the record
+     *
+     * @return the size (short)
+     */
     public short getSize() {
-        return 3;   // TODO: Code this
+        return (short)(3 + this.region.getSize());
     }
 }
