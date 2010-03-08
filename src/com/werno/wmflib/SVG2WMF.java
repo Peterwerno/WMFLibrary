@@ -39,6 +39,7 @@ import org.xml.sax.helpers.DefaultHandler;
 
 import com.werno.wmflib.records.*;
 
+import com.werno.wmflib.records.objects.Pen;
 import com.werno.wmflib.records.objects.PointS;
 
 /**
@@ -395,7 +396,7 @@ public class SVG2WMF extends DefaultHandler {
         }
         else {
             pens.add(so);
-            wmf.addRecord(new CreatePenIndirect(CreatePenIndirect.PENSTYLE_SOLID, (short)so.getStrokeWidth(), so.getColor()));
+            wmf.addRecord(new CreatePenIndirect(Pen.PENSTYLE_SOLID, (short)so.getStrokeWidth(), so.getColor()));
             objID = this.objNum++;
         }
         wmf.addRecord(new SelectObject((short)objID));
