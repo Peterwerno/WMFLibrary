@@ -37,6 +37,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import com.werno.wmflib.WMFContainer;
 import com.werno.wmflib.records.*;
+import com.werno.wmflib.records.objects.Pen;
 
 /**
  * This is a test class that creates a simple WMF file
@@ -88,7 +89,7 @@ public class WriteSimpleWMF {
 
         wrt.addRecord(new Placeable((short)(9000), (short)2800));
         wrt.addRecord(new Header(wrt));
-        wrt.addRecord(new CreatePenIndirect(CreatePenIndirect.PENSTYLE_SOLID, (short)0, Color.BLUE));
+        wrt.addRecord(new CreatePenIndirect(Pen.PENSTYLE_SOLID, (short)0, Color.BLUE));
         wrt.addRecord(new SelectObject((short)0));
         wrt.addRecord(new CreateBrushIndirect(CreateBrushIndirect.BRUSHSTYLE_SOLID, Color.RED, CreateBrushIndirect.HATCHSTYLE_HORIZONTAL));
         wrt.addRecord(new SelectObject((short)1));
@@ -97,7 +98,7 @@ public class WriteSimpleWMF {
         wrt.addRecord(new Rectangle((short)0, (short)0, (short)0x0096, (short)0x0046));
         wrt.addRecord(new TextOut((short)0x000A, (short)0x000A, "Hello People"));
         wrt.addRecord(new TextOut((short)0x000A, (short)0x001A, "Hello People"));
-        wrt.addRecord(new CreatePenIndirect(CreatePenIndirect.PENSTYLE_SOLID, (short)0, Color.GREEN));
+        wrt.addRecord(new CreatePenIndirect(Pen.PENSTYLE_SOLID, (short)0, Color.GREEN));
         wrt.addRecord(new SelectObject((short)3));
         wrt.addRecord(new CreateBrushIndirect(CreateBrushIndirect.BRUSHSTYLE_SOLID, Color.YELLOW, CreateBrushIndirect.HATCHSTYLE_HORIZONTAL));
         wrt.addRecord(new SelectObject((short)4));
