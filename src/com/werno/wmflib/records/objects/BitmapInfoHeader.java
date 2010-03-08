@@ -324,16 +324,16 @@ public class BitmapInfoHeader implements RecordObject {
      */
     public void read(InputStream in) throws IOException {
         // Assume that the size has already been read
-        this.width = WMFConstants.readLitteEndianInt(in);
-        this.height = WMFConstants.readLitteEndianInt(in);
+        this.width = WMFConstants.readLittleEndianInt(in);
+        this.height = WMFConstants.readLittleEndianInt(in);
         this.planes = WMFConstants.readLittleEndianShort(in);
         this.bitCount = WMFConstants.readLittleEndianShort(in);
-        this.compression = WMFConstants.readLitteEndianInt(in);
-        this.imageSize = WMFConstants.readLitteEndianInt(in);
-        this.xPelsPerMeter = WMFConstants.readLitteEndianInt(in);
-        this.yPelsPerMeter = WMFConstants.readLitteEndianInt(in);
-        this.colorUsed = WMFConstants.readLitteEndianInt(in);
-        this.colorImportant = WMFConstants.readLitteEndianInt(in);
+        this.compression = WMFConstants.readLittleEndianInt(in);
+        this.imageSize = WMFConstants.readLittleEndianInt(in);
+        this.xPelsPerMeter = WMFConstants.readLittleEndianInt(in);
+        this.yPelsPerMeter = WMFConstants.readLittleEndianInt(in);
+        this.colorUsed = WMFConstants.readLittleEndianInt(in);
+        this.colorImportant = WMFConstants.readLittleEndianInt(in);
     }
 
     /**

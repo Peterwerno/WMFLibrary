@@ -279,7 +279,7 @@ public class Brush implements RecordObject {
                 // Read but ignore the color part
                 this.color = null;
                 this.colorUsage = 0;
-                WMFConstants.readLitteEndianInt(in);
+                WMFConstants.readLittleEndianInt(in);
                 this.bitmap16 = new Bitmap16();
                 this.bitmap16.read(in);
                 this.dib = null;
@@ -288,7 +288,7 @@ public class Brush implements RecordObject {
 
             case BRUSHSTYLE_DIBPATTERNBT:
                 this.color = null;
-                this.colorUsage = WMFConstants.readLitteEndianInt(in);
+                this.colorUsage = WMFConstants.readLittleEndianInt(in);
                 this.bitmap16 = null;
                 this.dib = new DIBitmap();
                 this.dib.read(in);
