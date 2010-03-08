@@ -32,6 +32,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 
 import com.werno.wmflib.WMFConstants;
+import com.werno.wmflib.records.objects.Pen;
 
 /**
  * This class implements the record type "Create pen indirect"
@@ -39,37 +40,15 @@ import com.werno.wmflib.WMFConstants;
  * @author Peter Werno
  */
 public class CreatePenIndirect extends ObjectRecord implements Record {
-    /** Pen Style definitions */
-    public static final short PENSTYLE_COSMETIC = 0x0000;
-    public static final short PENSTYLE_ENDCAP_ROUND = 0x0000;
-    public static final short PENSTYLE_JOIN_ROUND = 0x0000;
-    public static final short PENSTYLE_SOLID = 0x0000;
-    public static final short PENSTYLE_DASH = 0x0001;
-    public static final short PENSTYLE_DOT = 0x0002;
-    public static final short PENSTYLE_DASHDOT = 0x0003;
-    public static final short PENSTYLE_DASHDOTDOT = 0x0004;
-    public static final short PENSTYLE_NULL = 0x0005;
-    public static final short PENSTYLE_INSIDEFRAME = 0x0006;
-    public static final short PENSTYLE_USERSTYLE = 0x0007;
-    public static final short PENSTYLE_ALTERNATE = 0x0008;
-    public static final short PENSTYLE_ENDCAP_SQUARE = 0x0100;
-    public static final short PENSTYLE_ENDCAP_FLAT = 0x0200;
-    public static final short PENSTYLE_JOIN_BEVEL = 0x1000;
-    public static final short PENSTYLE_JOIN_MITER = 0x2000;
-
     /** Properties */
-    private short penStyle;
-    private short width;
-    private Color color;
+    private Pen pen;
 
     /**
      * Creates a new (blank) instance of CreatePenIndirec. The properties can
      * then be set via the read method or the property setters.
      */
     public CreatePenIndirect() {
-        this.penStyle = 0;
-        this.width = 0;
-        this.color = Color.BLACK;
+        this.pen = new Pen(Pen.PENSTYLE_SOLID, 0, Color.BLACK);
     }
 
     /**
@@ -80,9 +59,34 @@ public class CreatePenIndirect extends ObjectRecord implements Record {
      * @param color (Color) the pen color
      */
     public CreatePenIndirect(short penStyle, short width, Color color) {
-        this.penStyle = penStyle;
-        this.width = width;
-        this.color = color;
+        this.pen = new Pen(penStyle, width, color);
+    }
+
+    /**
+     * Creates a new instance of CreatePenIndirect
+     *
+     * @param pen (Pen) the pen
+     */
+    public CreatePenIndirect(Pen pen) {
+        this.pen = pen;
+    }
+
+    /**
+     * Setter for property pen
+     *
+     * @param pen (Pen) new value of property pen
+     */
+    public void setPen(Pen pen) {
+        this.pen = pen;
+    }
+
+    /**
+     * Getter for property pen
+     *
+     * @return the value of the property pen
+     */
+    public Pen getPen() {
+        return this.pen;
     }
 
     /**
@@ -96,15 +100,7 @@ public class CreatePenIndirect extends ObjectRecord implements Record {
 
         WMFConstants.writeLittleEndian(out, size);
         WMFConstants.writeLittleEndian(out, WMFConstants.WMF_RECORD_CREATEPENINDIRECT);
-        WMFConstants.writeLittleEndian(out, penStyle);
-        WMFConstants.writeLittleEndian(out, width);
-        out.write(0);    // height part is ignored
-        out.write(0);
-        // For this object, the color is stored r-g-b-zero
-        out.write(color.getRed());
-        out.write(color.getGreen());
-        out.write(color.getBlue());
-        out.write(0);
+        this.pen.write(out);
     }
 
     /**
@@ -115,20 +111,8 @@ public class CreatePenIndirect extends ObjectRecord implements Record {
      */
     public void read(InputStream in) throws IOException {
         // Size and type have already been read
-
-        this.penStyle = WMFConstants.readLittleEndianShort(in);
-        this.width = WMFConstants.readLittleEndianShort(in);
-        // height part (ignored)
-        in.read();
-        in.read();
-
-        // color in r-g-b-zero mode
-        int r = in.read();
-        int g = in.read();
-        int b = in.read();
-        in.read();
-
-        this.color = new Color(r, g, b);
+        this.pen = new Pen();
+        this.pen.read(in);
     }
 
     /**
@@ -137,7 +121,7 @@ public class CreatePenIndirect extends ObjectRecord implements Record {
      * @return the size (short)
      */
     public short getSize() {
-        return 0x0008;
+        return (short)(3 + this.pen.getSize());
     }
 
     /**
@@ -147,6 +131,6 @@ public class CreatePenIndirect extends ObjectRecord implements Record {
      * @return the content (String)
      */
     public String toString() {
-        return "CreatePenIndirect: width: " + this.width + ", color: (" + this.color.toString() + ")";
+        return "CreatePenIndirect: (" + this.pen.toString() + ")";
     }
 }
