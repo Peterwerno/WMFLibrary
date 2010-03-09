@@ -71,6 +71,17 @@ public class RectL implements RecordObject {
     }
 
     /**
+     * Creates a new instance of RectL and reads all properties from
+     * a stream
+     *
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
+    public RectL(InputStream in) throws IOException {
+        this.read(in);
+    }
+
+    /**
      * Setter for property left
      *
      * @param left (int) new value of property left

@@ -77,6 +77,17 @@ public class PaletteEntry implements RecordObject {
     }
 
     /**
+     * Creates a new instance of PaletteEntry and reads all properties from
+     * a stream
+     * 
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
+    public PaletteEntry(InputStream in) throws IOException {
+        this.read(in);
+    }
+
+    /**
      * Sets the color property
      *
      * @param color (Color) the new value of the color property

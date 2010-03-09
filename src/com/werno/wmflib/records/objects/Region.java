@@ -111,6 +111,16 @@ public class Region implements RecordObject {
     }
 
     /**
+     * Creates a new instance of Region and reads all properties from a stream
+     *
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
+    public Region(InputStream in) throws IOException {
+        this.read(in);
+    }
+
+    /**
      * Setter for property nextInChain
      *
      * @param nextInChain (short) new value of the property nextInChain
@@ -289,10 +299,8 @@ public class Region implements RecordObject {
         this.boundingRectangle = new Rect();
         this.boundingRectangle.read(in);
         this.scans = new Scan[scanCount];
-        for(int i=0; i<scans.length; i++) {
-            scans[i] = new Scan();
-            scans[i].read(in);
-        }
+        for(int i=0; i<scans.length; i++)
+            scans[i] = new Scan(in);
     }
 
     /**

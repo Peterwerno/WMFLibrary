@@ -178,6 +178,17 @@ public class Font implements RecordObject {
     }
 
     /**
+     * Creates a new instance of Font and reads all the properties from a
+     * stream
+     *
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
+    public Font(InputStream in) throws IOException {
+        this.read(in);
+    }
+
+    /**
      * Setter for property height
      *
      * @param height (short) new value of property height

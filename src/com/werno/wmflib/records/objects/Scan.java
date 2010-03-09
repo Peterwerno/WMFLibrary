@@ -71,6 +71,16 @@ public class Scan implements RecordObject {
     }
 
     /**
+     * Creates a new instance of Scan and reads all properties from a stream
+     *
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
+    public Scan(InputStream in) throws IOException {
+        this.read(in);
+    }
+
+    /**
      * Setter for property top
      *
      * @param top (short) new value of the property top

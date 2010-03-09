@@ -80,6 +80,17 @@ public class BitmapCoreHeader implements RecordObject {
     }
 
     /**
+     * Creates a new instance of BitmapCoreHeader and reads in all properties
+     * from a stream
+     *
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
+    public BitmapCoreHeader(InputStream in) throws IOException {
+        this.read(in);
+    }
+
+    /**
      * Setter for property width
      *
      * @param width (short) new value of property width

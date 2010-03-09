@@ -71,6 +71,17 @@ public class Rect implements RecordObject {
     }
 
     /**
+     * Creates a new instance of Rect and loads all the properties from
+     * a stream
+     *
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
+    public Rect(InputStream in) throws IOException {
+        this.read(in);
+    }
+
+    /**
      * Setter for property left
      *
      * @param left (short) new value of property left

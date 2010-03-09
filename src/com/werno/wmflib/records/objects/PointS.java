@@ -62,6 +62,17 @@ public class PointS implements RecordObject {
     }
 
     /**
+     * Creates a new instance of PointS and reads all the properties from
+     * a stream
+     *
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
+    public PointS(InputStream in) throws IOException {
+        this.read(in);
+    }
+
+    /**
      * Setter for property x
      *
      * @param x (short) new value of property x

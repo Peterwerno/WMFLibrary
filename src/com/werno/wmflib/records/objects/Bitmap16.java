@@ -85,6 +85,17 @@ public class Bitmap16 implements RecordObject {
     }
 
     /**
+     * Creates a new instance of Bitmap16 and reads in all properties from
+     * a stream
+     *
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
+    public Bitmap16(InputStream in) throws IOException {
+        this.read(in);
+    }
+
+    /**
      * Setter for property type
      *
      * @param type (short) new value of property type

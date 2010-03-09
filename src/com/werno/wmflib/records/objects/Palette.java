@@ -65,6 +65,17 @@ public class Palette implements RecordObject {
     }
 
     /**
+     * Creates a new instance of Palette and reads all the properties from
+     * a stream
+     *
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
+    public Palette(InputStream in) throws IOException {
+        this.read(in);
+    }
+
+    /**
      * Creates a new instance of Palette with preset start value and the
      * palette Entries
      *
@@ -143,10 +154,8 @@ public class Palette implements RecordObject {
 
         this.paletteEntries = new PaletteEntry[numberOfEntries];
 
-        for(int i=0; i<numberOfEntries; i++) {
-            this.paletteEntries[i] = new PaletteEntry();
-            this.paletteEntries[i].read(in);
-        }
+        for(int i=0; i<numberOfEntries; i++)
+            this.paletteEntries[i] = new PaletteEntry(in);
     }
 
     /**

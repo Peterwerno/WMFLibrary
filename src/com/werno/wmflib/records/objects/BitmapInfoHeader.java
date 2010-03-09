@@ -115,6 +115,17 @@ public class BitmapInfoHeader implements RecordObject {
     }
 
     /**
+     * Creates a new instance of BitmapInfoHeader and reads the properties from
+     * a stream
+     *
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
+    public BitmapInfoHeader(InputStream in) throws IOException {
+        this.read(in);
+    }
+
+    /**
      * Setter for property width
      * 
      * @param width (int) new value of property width

@@ -43,6 +43,15 @@ public class DIBitmap implements RecordObject {
     BitmapCoreHeader coreHeader;
     BitmapInfoHeader infoHeader;
 
+    public DIBitmap() {
+        this.coreHeader = null;
+        this.infoHeader = null;
+    }
+
+    public DIBitmap(InputStream in) throws IOException {
+        this.read(in);
+    }
+
     public void write(OutputStream out) throws IOException {
         if(this.coreHeader != null)
             this.coreHeader.write(out);

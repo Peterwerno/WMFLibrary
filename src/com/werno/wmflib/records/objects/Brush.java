@@ -100,6 +100,17 @@ public class Brush implements RecordObject {
     }
 
     /**
+     * Creates a new instance of Brush and reads in the properties from
+     * a stream
+     *
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
+    public Brush(InputStream in) throws IOException {
+        this.read(in);
+    }
+
+    /**
      * Creates a new instance of Brush that uses a DIBitmap object as pattern
      *
      * @param colorUsage (int) the color usage flag
@@ -280,8 +291,7 @@ public class Brush implements RecordObject {
                 this.color = null;
                 this.colorUsage = 0;
                 WMFConstants.readLittleEndianInt(in);
-                this.bitmap16 = new Bitmap16();
-                this.bitmap16.read(in);
+                this.bitmap16 = new Bitmap16(in);
                 this.dib = null;
                 this.hatchStyle = 0;
                 break;
@@ -290,8 +300,7 @@ public class Brush implements RecordObject {
                 this.color = null;
                 this.colorUsage = WMFConstants.readLittleEndianInt(in);
                 this.bitmap16 = null;
-                this.dib = new DIBitmap();
-                this.dib.read(in);
+                this.dib = new DIBitmap(in);
                 this.hatchStyle = 0;
                 break;
 
