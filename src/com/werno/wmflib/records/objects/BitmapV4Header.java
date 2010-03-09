@@ -38,6 +38,11 @@ import com.werno.wmflib.WMFConstants;
  * @author Peter Werno
  */
 public class BitmapV4Header extends BitmapInfoHeader implements RecordObject {
+    /** Definitions for the colorSpaceType property */
+    public static final int COLORSPACE_CALIBRATED_RGB = 0x00000000;
+    public static final int COLORSPACE_SRGB = 0x73524742;
+    public static final int COLORSPACE_WINDOWS_COLOR_SPACE = 0x57696E20;
+    
     /** Properties */
     int redMask;
     int greenMask;
