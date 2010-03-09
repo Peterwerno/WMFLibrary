@@ -144,17 +144,31 @@ public class WMFConstants {
     }
 
     /**
-     * Writes a color value to a stream
+     * Writes a color value to a stream in RGBQuad format
      *
      * @param os (OutputStream) the stream
      * @param color (Color) the color
      * @throws IOException
      */
-    public static void writeColor(OutputStream os, Color color) throws IOException {
-        os.write(0);
+    public static void writeColorRGBQuad(OutputStream os, Color color) throws IOException {
         os.write(color.getBlue());
         os.write(color.getGreen());
         os.write(color.getRed());
+        os.write(0);
+    }
+
+    /**
+     * Writes a color value to the stream in ColorRef format
+     *
+     * @param out (OutputStream) the stream
+     * @param color (Color) the color
+     * @throws IOException
+     */
+    public static void writeColorRef(OutputStream out, Color color) throws IOException {
+        out.write(color.getRed());
+        out.write(color.getGreen());
+        out.write(color.getBlue());
+        out.write(0);
     }
 
     /**
@@ -185,5 +199,37 @@ public class WMFConstants {
         int byte4 = in.read();
 
         return ((byte4 << 24) & 0xFF000000) | ((byte3 << 16) & 0x00FF0000) | ((byte2 << 8) & 0x0000FF00) | (byte1 & 0x000000FF);
+    }
+
+    /**
+     * Reads a color object in ColorRef style from a stream
+     *
+     * @param in (InputStream) the stream
+     * @return the color object (Color)
+     * @throws IOException
+     */
+    public static Color readLittleEndianColorRef(InputStream in) throws IOException {
+        int r = in.read();
+        int g = in.read();
+        int b = in.read();
+        in.read();
+
+        return new Color(r, g, b);
+    }
+
+    /**
+     * Reads a color object in RGBQuad style from a stream
+     *
+     * @param in (InputStream) the stream
+     * @return the color object (Color)
+     * @throws IOException
+     */
+    public static Color readLittleEndianColorRGBQuad(InputStream in) throws IOException {
+        int b = in.read();
+        int g = in.read();
+        int r = in.read();
+        in.read();
+
+        return new Color(r, g, b);
     }
 }

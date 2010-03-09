@@ -161,10 +161,7 @@ public class Pen implements RecordObject {
         out.write(0);    // height part is ignored
         out.write(0);
         // For this object, the color is stored r-g-b-zero
-        out.write(color.getRed());
-        out.write(color.getGreen());
-        out.write(color.getBlue());
-        out.write(0);
+        WMFConstants.writeColorRef(out, color);
     }
 
     /**
@@ -181,12 +178,7 @@ public class Pen implements RecordObject {
         in.read();
 
         // color in r-g-b-zero mode
-        int r = in.read();
-        int g = in.read();
-        int b = in.read();
-        in.read();
-
-        this.color = new Color(r, g, b);
+        this.color = WMFConstants.readLittleEndianColorRef(in);
     }
 
     /**

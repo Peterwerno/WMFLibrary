@@ -269,10 +269,7 @@ public class Brush implements RecordObject {
 
             default:
                 // The color in r-g-b-zero order
-                out.write(this.color.getRed());
-                out.write(this.color.getGreen());
-                out.write(this.color.getBlue());
-                out.write(0);
+                WMFConstants.writeColorRef(out, this.color);
                 break;
         }
     }
@@ -306,11 +303,7 @@ public class Brush implements RecordObject {
 
             default:
                 // The color in r-g-b-zero order
-                int r = in.read();
-                int g = in.read();
-                int b = in.read();
-                in.read();
-                this.color = new Color(r, g, b);
+                this.color = WMFConstants.readLittleEndianColorRef(in);
                 this.colorUsage = 0;
                 this.bitmap16 = null;
                 this.dib = null;
