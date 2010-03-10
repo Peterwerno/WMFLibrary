@@ -297,7 +297,7 @@ public class Brush implements RecordObject {
                 this.color = null;
                 this.colorUsage = WMFConstants.readLittleEndianInt(in);
                 this.bitmap16 = null;
-                this.dib = new DIBitmap(in);
+                this.dib = new DIBitmap(in, (short)this.colorUsage);
                 this.hatchStyle = 0;
                 break;
 

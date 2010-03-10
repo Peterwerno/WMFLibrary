@@ -19,7 +19,7 @@
  * Contact the Author at peter at werno dot com
  * Peter Werno
  *
- * Point.java
+ * PointS.java
  *
  * Created on: 25-Feb-2010 16:14
  */
