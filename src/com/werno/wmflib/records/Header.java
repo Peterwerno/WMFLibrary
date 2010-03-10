@@ -77,6 +77,17 @@ public class Header extends ShapeRecord implements Record {
     }
 
     /**
+     * Created a new instance of Header and reads all properties from
+     * a stream
+     *
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
+    public Header(InputStream in) throws IOException {
+        this.read(in);
+    }
+
+    /**
      * Sets the type property
      *
      * @param type (short) the new value of the type property

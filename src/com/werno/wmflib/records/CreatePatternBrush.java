@@ -47,6 +47,10 @@ public class CreatePatternBrush extends ObjectRecord implements Record {
     int bitsPixel;
     byte[] pattern;
 
+    /**
+     * Creates a new (blank) instance of CreatePatternBrush. The properties can
+     * then be set via the read method or the property setters
+     */
     public CreatePatternBrush() {
         this.type = 0;
         this.width = 0;
@@ -57,6 +61,17 @@ public class CreatePatternBrush extends ObjectRecord implements Record {
         this.pattern = null;
     }
 
+    /**
+     * Creates a new instance of CreatePatternBrush with all properties preset
+     *
+     * @param type (short) the type
+     * @param width (short) the width
+     * @param height (short) the height
+     * @param widthBytes (short)
+     * @param planes (int)
+     * @param bitsPixel (int)
+     * @param pattern (byte[])
+     */
     public CreatePatternBrush(short type, short width, short height, short widthBytes, int planes, int bitsPixel, byte[] pattern) {
         this.type = type;
         this.width = width;
@@ -65,6 +80,17 @@ public class CreatePatternBrush extends ObjectRecord implements Record {
         this.planes = planes;
         this.bitsPixel = bitsPixel;
         this.pattern = pattern;
+    }
+
+    /**
+     * Creates a new instance of CreatePatternBrush and reads all properties
+     * from a stream
+     *
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
+    public CreatePatternBrush(InputStream in) throws IOException {
+        this.read(in);
     }
 
     public void write(OutputStream out) throws IOException {

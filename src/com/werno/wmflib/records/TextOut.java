@@ -68,6 +68,16 @@ public class TextOut extends ShapeRecord implements Record {
     }
 
     /**
+     * Creates a new instance of TextOut and reads all properties from a stream
+     *
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
+    public TextOut(InputStream in) throws IOException {
+        this.read(in);
+    }
+
+    /**
      * Setter for property x
      *
      * @param x (short) new value of the property x

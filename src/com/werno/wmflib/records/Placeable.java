@@ -116,6 +116,17 @@ public class Placeable extends ShapeRecord implements Record {
     }
 
     /**
+     * Creates a new instance of Placeable and reads all properties from a
+     * stream
+     *
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
+    public Placeable(InputStream in) throws IOException {
+        this.read(in);
+    }
+
+    /**
      * Setter for property hwmf
      *
      * @param hwmf (short) new value of the property hwmf

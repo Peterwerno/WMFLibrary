@@ -86,6 +86,17 @@ public class CreateBrushIndirect extends ObjectRecord implements Record {
     }
 
     /**
+     * Creates a new instance of CreateBrushIndirect and reads all properties
+     * from a stream
+     *
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
+    public CreateBrushIndirect(InputStream in) throws IOException {
+        this.read(in);
+    }
+
+    /**
      * Setter for property brushStyle
      *
      * @param brushStyle (short) new value of the property brushStyle

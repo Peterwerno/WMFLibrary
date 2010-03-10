@@ -41,14 +41,58 @@ public class DeleteObject extends ShapeRecord implements Record {
     /** The properties */
     short objectIndex;
 
+    /**
+     * Creates a new (blank) instance of DeleteObject. The properties can then
+     * be set via the read method or the property setters
+     */
     public DeleteObject() {
         this.objectIndex = 0;
     }
 
+    /**
+     * Creates a new instance of DeleteObject with all properties preset
+     *
+     * @param objectIndex (short) the object id
+     */
     public DeleteObject(short objectIndex) {
         this.objectIndex = objectIndex;
     }
 
+    /**
+     * Creates a new instance of DeleteObject and reads all properties from
+     * a stream
+     *
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
+    public DeleteObject(InputStream in) throws IOException {
+        this.read(in);
+    }
+
+    /**
+     * Setter for property objectIndex
+     *
+     * @param objectIndex (short) new value of property objectIndex
+     */
+    public void setObjectIndex(short objectIndex) {
+        this.objectIndex = objectIndex;
+    }
+
+    /**
+     * Getter for property objectIndex
+     *
+     * @return the value of the property objectIndex (short)
+     */
+    public short getObjectIndex() {
+        return this.objectIndex;
+    }
+
+    /**
+     * Writes the delete object record to a stream
+     *
+     * @param out (OutputStream) the stream
+     * @throws IOException
+     */
     public void write(OutputStream out) throws IOException {
         int size = this.getSize();
 
@@ -57,15 +101,32 @@ public class DeleteObject extends ShapeRecord implements Record {
         WMFConstants.writeLittleEndian(out, objectIndex);
     }
 
+    /**
+     * Reads a delete object record from a stream
+     *
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
     public void read(InputStream in) throws IOException {
         // size and type have already been read
         this.objectIndex = WMFConstants.readLittleEndianShort(in);
     }
 
+    /**
+     * Returns the size of the record
+     *
+     * @return the size (short)
+     */
     public short getSize() {
         return 4;
     }
 
+    /**
+     * Returns the delete object record in a human readable format
+     *
+     * @return the content (String)
+     */
+    @Override
     public String toString() {
         return "DeleteObject: objectIndex: " + this.objectIndex;
     }

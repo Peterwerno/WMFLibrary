@@ -46,22 +46,58 @@ public class SetTextAlign extends ShapeRecord implements Record {
     /** Properties */
     short alignmentMode;
 
+    /**
+     * Creates a new (blank) instance of SetTextAlign. The properties can then
+     * be set via the read method or the property setters.
+     */
     public SetTextAlign() {
         this.alignmentMode = ALIGNMENT_LEFT;
     }
 
+    /**
+     * Creates a new instance of SetTextAlign with all properties preset.
+     *
+     * @param alignmentMode (short) the alignment mode (see definitions above)
+     */
     public SetTextAlign(short alignmentMode) {
         this.alignmentMode = alignmentMode;
     }
 
+    /**
+     * Creates a new instance of SetTextAlign and reads all properties from
+     * a stream
+     *
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
+    public SetTextAlign(InputStream in) throws IOException {
+        this.read(in);
+    }
+
+    /**
+     * Setter for property alignmentMode
+     *
+     * @param alignmentMode (short) new value of property alignmentMode
+     */
     public void setAlignmentMode(short alignmentMode) {
         this.alignmentMode = alignmentMode;
     }
 
+    /**
+     * Getter for property alignmentMode
+     *
+     * @return the value of the property alignmentMode (short)
+     */
     public short getAlignmentMode() {
         return this.alignmentMode;
     }
 
+    /**
+     * Writes the content of the SetTextAlign record to a stream
+     *
+     * @param out (OutputStream) the stream
+     * @throws IOException
+     */
     public void write(OutputStream out) throws IOException {
         int size = this.getSize();
 
@@ -72,6 +108,12 @@ public class SetTextAlign extends ShapeRecord implements Record {
         out.write(0);
     }
 
+    /**
+     * Reads the content of a set text align record from a stream
+     *
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
     public void read(InputStream in) throws IOException {
         // size and type have already been read
 
@@ -80,10 +122,20 @@ public class SetTextAlign extends ShapeRecord implements Record {
         in.read();
     }
 
+    /**
+     * Returns the size of the record
+     *
+     * @return the size (short)
+     */
     public short getSize() {
         return 5;
     }
 
+    /**
+     * Returns the content of the record in a human readable format
+     *
+     * @return the content (String)
+     */
     public String toString() {
         return "SetTextAlign alignmentMode: " + this.alignmentMode;
     }

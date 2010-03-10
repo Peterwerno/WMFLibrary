@@ -96,6 +96,17 @@ public class ExtTextOut extends ShapeRecord implements Record{
     }
 
     /**
+     * Creates a new instance of ExtTextOut and reads all properties from
+     * a stream
+     *
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
+    public ExtTextOut(InputStream in) throws IOException {
+        this.read(in);
+    }
+
+    /**
      * Setter for property x
      *
      * @param x (short) new value of the property x

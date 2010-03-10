@@ -43,20 +43,31 @@ public class CreateRegion extends ObjectRecord implements Record {
     Region region;
 
     /**
-     * Creates a new (blank) instance of Region. The properties can then be set
-     * via the read method or the property setters
+     * Creates a new (blank) instance of CreateRegion. The properties can then
+     * be set via the read method or the property setters
      */
     public CreateRegion() {
         this.region = null;
     }
 
     /**
-     * Creates a new instance of Region with all properties preset
+     * Creates a new instance of CreateRegion with all properties preset
      *
      * @param region (Region) the region
      */
     public CreateRegion(Region region) {
         this.region = region;
+    }
+
+    /**
+     * Creates a new instance of CreateRegion and reads all properties from a
+     * stream
+     * 
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
+    public CreateRegion(InputStream in) throws IOException {
+        this.read(in);
     }
 
     /**

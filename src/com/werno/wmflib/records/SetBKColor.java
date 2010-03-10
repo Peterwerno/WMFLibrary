@@ -60,6 +60,17 @@ public class SetBKColor extends ShapeRecord implements Record {
     }
 
     /**
+     * Creates a new instance of SetBKColor and reads all properties from
+     * a stream
+     *
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
+    public SetBKColor(InputStream in) throws IOException {
+        this.read(in);
+    }
+
+    /**
      * Setter for property color
      *
      * @param color (Color) new value of the property color

@@ -71,6 +71,16 @@ public class Ellipse extends ShapeRecord implements Record {
     }
 
     /**
+     * Creates a new instance of Ellipse and reads all properties from a stream
+     *
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
+    public Ellipse(InputStream in) throws IOException {
+        this.read(in);
+    }
+
+    /**
      * Setter for the property x1
      *
      * @param x1 (short) new value of the property x1
@@ -188,6 +198,7 @@ public class Ellipse extends ShapeRecord implements Record {
      *
      * @return the content (String)
      */
+    @Override
     public String toString() {
         return "Ellipse (" + this.x1 + "," + this.y1 + ") - (" + this.x2 + "," + this.y2 + ")";
     }

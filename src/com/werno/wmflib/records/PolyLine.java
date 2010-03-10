@@ -60,6 +60,16 @@ public class PolyLine extends ShapeRecord implements Record {
     }
 
     /**
+     * Creates a new instance of PolyLine and reads all properties from a stream
+     *
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
+    public PolyLine(InputStream in) throws IOException {
+        this.read(in);
+    }
+
+    /**
      * Setter for the property points
      *
      * @param points (PointS[]) new value of the property points

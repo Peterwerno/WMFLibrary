@@ -59,6 +59,17 @@ public class SelectClipRegion extends ShapeRecord implements Record {
     }
 
     /**
+     * Creates a new instance of SelectClipRegion and reads all properties
+     * from a stream
+     *
+     * @param in (InputStream)
+     * @throws IOException
+     */
+    public SelectClipRegion(InputStream in) throws IOException {
+        this.read(in);
+    }
+
+    /**
      * Setter for property region
      *
      * @param region (short) new value of property region

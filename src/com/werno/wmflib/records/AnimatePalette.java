@@ -66,6 +66,17 @@ public class AnimatePalette extends ShapeRecord implements Record {
     }
 
     /**
+     * Creates a new instance of AnimatePalette and reads all properties from
+     * a stream
+     *
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
+    public AnimatePalette(InputStream in) throws IOException {
+        this.read(in);
+    }
+
+    /**
      * Setter for property start
      * 
      * @param start (short) new value of the property start

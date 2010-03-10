@@ -68,6 +68,17 @@ public class FloodFill extends ShapeRecord implements Record {
     }
 
     /**
+     * Creates a new instance of FloodFill and reads all properties from
+     * a stream
+     * 
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
+    public FloodFill(InputStream in) throws IOException {
+        this.read(in);
+    }
+
+    /**
      * Setter for property x
      *
      * @param x (short) new value of the property x

@@ -60,6 +60,17 @@ public class PolyPolygon extends ShapeRecord implements Record {
     }
 
     /**
+     * Creates a new instance of PolyPolygon and reads all properties from
+     * a stream
+     *
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
+    public PolyPolygon(InputStream in) throws IOException {
+        this.read(in);
+    }
+
+    /**
      * Setter for property polygons
      *
      * @param polygons (PointS[][]) new value of the property polygons

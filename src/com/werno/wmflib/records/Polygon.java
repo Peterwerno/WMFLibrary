@@ -27,6 +27,7 @@
 package com.werno.wmflib.records;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 
 import com.werno.wmflib.WMFConstants;
@@ -53,6 +54,16 @@ public class Polygon extends PolyLine implements Record {
      */
     public Polygon(PointS[] points) {
         super(points);
+    }
+
+    /**
+     * Creates a new instance of Polygon and reads all properties from a stream
+     *
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
+    public Polygon(InputStream in) throws IOException {
+        super(in);
     }
 
     /**

@@ -72,6 +72,17 @@ public class CreatePenIndirect extends ObjectRecord implements Record {
     }
 
     /**
+     * Creates a new instance of CreatePenIndirect and reads all properties
+     * from a stream
+     *
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
+    public CreatePenIndirect(InputStream in) throws IOException {
+        this.read(in);
+    }
+
+    /**
      * Setter for property pen
      *
      * @param pen (Pen) new value of property pen

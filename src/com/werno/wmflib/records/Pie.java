@@ -106,6 +106,16 @@ public class Pie extends ShapeRecord implements Record {
     }
 
     /**
+     * Creates a new instance of Pie and reads all properties from a stream
+     *
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
+    public Pie(InputStream in) throws IOException {
+        this.read(in);
+    }
+
+    /**
      * Setter for the property x1
      *
      * @param x1 (short) new value of the property x1

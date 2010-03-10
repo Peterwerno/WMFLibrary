@@ -59,6 +59,17 @@ public class InvertRegion extends ShapeRecord implements Record {
     }
 
     /**
+     * Creates a new instance of InvertRegion and reads all properties from
+     * a stream
+     *
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
+    public InvertRegion(InputStream in) throws IOException {
+        this.read(in);
+    }
+
+    /**
      * Setter for the property region
      *
      * @param region (short) new value of the property region

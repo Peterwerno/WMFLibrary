@@ -42,14 +42,58 @@ public class CreatePalette extends ObjectRecord implements Record {
     /** The Properties */
     private PaletteEntry[] paletteEntries;
 
+    /**
+     * Creates a new (blank) instance of CreatePalette. The properties can then
+     * be set via the read method or the property setters.
+     */
     public CreatePalette() {
         this.paletteEntries = null;
     }
 
+    /**
+     * Creates a new instance of CreatePalette with all properties preset
+     *
+     * @param paletteEntries (PaletteEntry[]) the palette entries
+     */
     public CreatePalette(PaletteEntry[] paletteEntries) {
         this.paletteEntries = paletteEntries;
     }
 
+    /**
+     * Creates a new instance of CreatePalette and reads all properties from
+     * a stream
+     *
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
+    public CreatePalette(InputStream in) throws IOException {
+        this.read(in);
+    }
+
+    /**
+     * Setter for property paletteEntries
+     *
+     * @param paletteEntries (PaletteEntry[]) new value of property paletteEntries
+     */
+    public void setPaletteEntries(PaletteEntry[] paletteEntries) {
+        this.paletteEntries = paletteEntries;
+    }
+
+    /**
+     * Getter for property paletteEntries
+     *
+     * @return the value of the property paletteEntries (PaletteEntry[])
+     */
+    public PaletteEntry[] getPaletteEntries() {
+        return this.paletteEntries;
+    }
+
+    /**
+     * Writes the content of the CreatePalette record to a stream
+     * 
+     * @param out (OutputStream) the stream
+     * @throws IOException
+     */
     public void write(OutputStream out) throws IOException {
         int size = this.getSize();
 
@@ -68,6 +112,12 @@ public class CreatePalette extends ObjectRecord implements Record {
         }
     }
 
+    /**
+     * Reads the content of a CreatePalette record from a stream
+     *
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
     public void read(InputStream in) throws IOException {
         // size and type have already been read
 
@@ -83,10 +133,21 @@ public class CreatePalette extends ObjectRecord implements Record {
         }
     }
 
+    /**
+     * Returns the size of the create palette record
+     *
+     * @return the size (short)
+     */
     public short getSize() {
         return (short)(5 + (paletteEntries.length * 4));
     }
 
+    /**
+     * Returns the content of the record in a human readable format
+     *
+     * @return the content (String)
+     */
+    @Override
     public String toString() {
         StringBuffer retVal = new StringBuffer("CreatePalette: \r\n");
         

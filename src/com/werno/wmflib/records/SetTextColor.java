@@ -42,22 +42,58 @@ public class SetTextColor extends ShapeRecord implements Record {
     /** Properties */
     Color color;
 
+    /**
+     * Creats a new (blank) instance of SetTextColor. The properties can then
+     * be set via the read method or the property setters.
+     */
     public SetTextColor() {
         this.color = Color.BLACK;
     }
 
+    /**
+     * Creates a new instance of SetTextColor with all properties preset
+     *
+     * @param color (Color) the text color
+     */
     public SetTextColor(Color color) {
         this.color = color;
     }
 
+    /**
+     * Creates a new instance of SetTextColor and reads all properties from
+     * a stream
+     *
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
+    public SetTextColor(InputStream in) throws IOException {
+        this.read(in);
+    }
+
+    /**
+     * Setter for property color
+     *
+     * @param color (Color) new value of property color
+     */
     public void setColor(Color color) {
         this.color = color;
     }
 
+    /**
+     * Getter for property color
+     *
+     * @return the value of the property color (Color)
+     */
     public Color getColor() {
         return this.color;
     }
 
+    /**
+     * Writes the content of the record to a stream
+     *
+     * @param out (OutputStream) the stream
+     * @throws IOException
+     */
     public void write(OutputStream out) throws IOException {
         int size = this.getSize();
 
@@ -69,6 +105,12 @@ public class SetTextColor extends ShapeRecord implements Record {
         out.write(0);
     }
 
+    /**
+     * Reads the content of a settextcolor record from a stream
+     *
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
     public void read(InputStream in) throws IOException {
         // size and type have already been read
 
@@ -80,10 +122,21 @@ public class SetTextColor extends ShapeRecord implements Record {
         this.color = new Color(r, g, b);
     }
 
+    /**
+     * Returns the size of the record
+     *
+     * @return the size (short)
+     */
     public short getSize() {
         return 5;
     }
 
+    /**
+     * Returns the content of the record in a human readable format
+     *
+     * @return the content (String)
+     */
+    @Override
     public String toString() {
         return "SetTextColor (" + this.color.toString() + ")";
     }

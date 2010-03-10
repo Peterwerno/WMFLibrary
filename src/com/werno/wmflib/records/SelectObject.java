@@ -59,6 +59,17 @@ public class SelectObject extends ShapeRecord implements Record {
     }
 
     /**
+     * Creates a new instance of SelectObject and reads all properties from
+     * a stream
+     *
+     * @param in (InputStream) the stream
+     * @throws IOException
+     */
+    public SelectObject(InputStream in) throws IOException {
+        this.read(in);
+    }
+
+    /**
      * Setter for the property objectIndex
      *
      * @param objectIndex (short) new value of property objectIndex
