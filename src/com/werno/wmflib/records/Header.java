@@ -51,6 +51,10 @@ public class Header extends ShapeRecord implements Record {
     /** Properties */
     private short type;
     private short version;
+    private boolean overrideNumberOfObjects;
+    private short numberOfObjects;
+    private boolean overrideNumberOfMembers;
+    private short numberOfMembers;
 
     /**
      * Creates a new instance of Header
@@ -124,6 +128,44 @@ public class Header extends ShapeRecord implements Record {
     }
 
     /**
+     * Setter for property numberOfObjects
+     *
+     * @param numberOfObjects (short) the new value of the numberOfObjects property
+     */
+    public void setNumberOfObjects(short numberOfObjects) {
+        this.numberOfObjects = numberOfObjects;
+        this.overrideNumberOfObjects = true;
+    }
+
+    /**
+     * Getter for property numberOfObjects
+     *
+     * @return the value of the property numberOfObjects (short)
+     */
+    public short getNumberOfObjects() {
+        return this.numberOfObjects;
+    }
+
+    /**
+     * Setter for property numberOfMembers
+     *
+     * @param numberOfMembers (short) the new value of the numberOfMembers property
+     */
+    public void setNumberOfMembers(short numberOfMembers) {
+        this.numberOfMembers = numberOfMembers;
+        this.overrideNumberOfMembers = true;
+    }
+
+    /**
+     * Getter for property numberOfMembers
+     *
+     * @return the value of the property numberOfMembers (short)
+     */
+    public short getNumberOfMembers() {
+        return this.numberOfMembers;
+    }
+
+    /**
      * Writes the header structure to the stream
      *
      * @param out (OutputStream) the stream
@@ -134,12 +176,19 @@ public class Header extends ShapeRecord implements Record {
         WMFConstants.writeLittleEndian(out, getSize());
         WMFConstants.writeLittleEndian(out, version);
         WMFConstants.writeLittleEndian(out, container.getTotalRecordSize());
-        WMFConstants.writeLittleEndian(out, container.getObjectCount());
+        if(this.overrideNumberOfObjects)
+            WMFConstants.writeLittleEndian(out, this.numberOfObjects);
+        else
+            WMFConstants.writeLittleEndian(out, container.getObjectCount());
         WMFConstants.writeLittleEndian(out, container.getMaxRecordSize());
         
         // Number of members, but this is not used and should therefore be 0
-        out.write(0);
-        out.write(0);
+        if(this.overrideNumberOfMembers)
+            WMFConstants.writeLittleEndian(out, this.numberOfMembers);
+        else {
+            out.write(0);
+            out.write(0);
+        }
     }
 
     /**
@@ -154,11 +203,11 @@ public class Header extends ShapeRecord implements Record {
         // Total Record size (ignored, as it is being calculated by the container
         WMFConstants.readLittleEndianInt(in);
         // ObjectCount (ignored, as it is being calculated by the container
-        WMFConstants.readLittleEndianShort(in);
+        this.numberOfObjects = WMFConstants.readLittleEndianShort(in);
         // Max record size (ignored, as it is being calculated by the container
         WMFConstants.readLittleEndianInt(in);
         // Number of members (ignored)
-        WMFConstants.readLittleEndianShort(in);
+        this.numberOfMembers = WMFConstants.readLittleEndianShort(in);
     }
 
     /**
