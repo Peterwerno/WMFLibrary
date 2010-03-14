@@ -312,6 +312,7 @@ public class Pie extends ShapeRecord implements Record {
      *
      * @return the content (String)
      */
+    @Override
     public String toString() {
         return "Pie (" + this.x1 + "," + this.y1 + ") - (" + this.x2 + "," + this.y2 + "), radial1: (" + this.xRadial1 + "," + this.yRadial1 + "), radial2: (" + this.xRadial2 + "," + this.yRadial2 + ")";
     }

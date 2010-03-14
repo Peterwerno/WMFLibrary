@@ -122,4 +122,15 @@ public class CreateRegion extends ObjectRecord implements Record {
     public short getSize() {
         return (short)(3 + this.region.getSize());
     }
+
+    /**
+     * Returns the content of the CreateRegion record in a human readable
+     * format
+     *
+     * @return the content (String)
+     */
+    @Override
+    public String toString() {
+        return "CreateRegion: " + this.region.toString();
+    }
 }

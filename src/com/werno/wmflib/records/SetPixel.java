@@ -143,10 +143,7 @@ public class SetPixel extends ShapeRecord implements Record {
         WMFConstants.writeLittleEndian(out, size);
         WMFConstants.writeLittleEndian(out, WMFConstants.WMF_RECORD_SETPIXEL);
         // Color in r-g-b-zero
-        out.write(color.getRed());
-        out.write(color.getGreen());
-        out.write(color.getBlue());
-        out.write(0);
+        WMFConstants.writeColorRef(out, color);
 
         WMFConstants.writeLittleEndian(out, y);
         WMFConstants.writeLittleEndian(out, x);
@@ -161,11 +158,7 @@ public class SetPixel extends ShapeRecord implements Record {
     public void read(InputStream in) throws IOException {
         // size and type have already been read
 
-        int r = in.read();
-        int g = in.read();
-        int b = in.read();
-        in.read();
-        this.color = new Color(r, g, b);
+        this.color = WMFConstants.readLittleEndianColorRef(in);
 
         this.y = WMFConstants.readLittleEndianShort(in);
         this.x = WMFConstants.readLittleEndianShort(in);

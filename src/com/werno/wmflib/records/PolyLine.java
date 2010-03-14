@@ -114,7 +114,7 @@ public class PolyLine extends ShapeRecord implements Record {
         this.points = new PointS[numberOfPoints];
 
         for(int i=0; i<numberOfPoints; i++) {
-            this.points[i].read(in);
+            this.points[i] = new PointS(in);
         }
     }
 

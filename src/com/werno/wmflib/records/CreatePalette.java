@@ -31,6 +31,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 
 import com.werno.wmflib.WMFConstants;
+import com.werno.wmflib.records.objects.Palette;
 import com.werno.wmflib.records.objects.PaletteEntry;
 
 /**
@@ -40,14 +41,14 @@ import com.werno.wmflib.records.objects.PaletteEntry;
  */
 public class CreatePalette extends ObjectRecord implements Record {
     /** The Properties */
-    private PaletteEntry[] paletteEntries;
+    private Palette palette;
 
     /**
      * Creates a new (blank) instance of CreatePalette. The properties can then
      * be set via the read method or the property setters.
      */
     public CreatePalette() {
-        this.paletteEntries = null;
+        this.palette = null;
     }
 
     /**
@@ -56,7 +57,7 @@ public class CreatePalette extends ObjectRecord implements Record {
      * @param paletteEntries (PaletteEntry[]) the palette entries
      */
     public CreatePalette(PaletteEntry[] paletteEntries) {
-        this.paletteEntries = paletteEntries;
+        this.palette = new Palette(Palette.START_CREATEPALETTE, paletteEntries);
     }
 
     /**
@@ -71,12 +72,12 @@ public class CreatePalette extends ObjectRecord implements Record {
     }
 
     /**
-     * Setter for property paletteEntries
+     * Setter for property palette
      *
-     * @param paletteEntries (PaletteEntry[]) new value of property paletteEntries
+     * @param palette (Palette) new value of property palette
      */
-    public void setPaletteEntries(PaletteEntry[] paletteEntries) {
-        this.paletteEntries = paletteEntries;
+    public void setPalette(Palette palette) {
+        this.palette = palette;
     }
 
     /**
@@ -84,8 +85,8 @@ public class CreatePalette extends ObjectRecord implements Record {
      *
      * @return the value of the property paletteEntries (PaletteEntry[])
      */
-    public PaletteEntry[] getPaletteEntries() {
-        return this.paletteEntries;
+    public Palette getPalette() {
+        return this.palette;
     }
 
     /**
@@ -100,16 +101,7 @@ public class CreatePalette extends ObjectRecord implements Record {
         WMFConstants.writeLittleEndian(out, size);
         WMFConstants.writeLittleEndian(out, WMFConstants.WMF_RECORD_CREATEPALETTE);
 
-        // The Start value must be 0x0300 when used with CreatePalette
-        WMFConstants.writeLittleEndian(out, (short)0x0300);
-        // Write the number of entries
-        WMFConstants.writeLittleEndian(out, (short)paletteEntries.length);
-
-        for(int i=0; i<paletteEntries.length; i++) {
-            PaletteEntry pal = paletteEntries[i];
-            
-            pal.write(out);
-        }
+        this.palette.write(out);
     }
 
     /**
@@ -121,16 +113,7 @@ public class CreatePalette extends ObjectRecord implements Record {
     public void read(InputStream in) throws IOException {
         // size and type have already been read
 
-        short start = WMFConstants.readLittleEndianShort(in);
-        short numberOfEntries = WMFConstants.readLittleEndianShort(in);
-        paletteEntries = new PaletteEntry[numberOfEntries];
-
-        for(int i=0; i<numberOfEntries; i++) {
-            PaletteEntry pal = new PaletteEntry();
-            pal.read(in);
-
-            this.paletteEntries[i] = pal;
-        }
+        this.palette = new Palette(in);
     }
 
     /**
@@ -139,7 +122,7 @@ public class CreatePalette extends ObjectRecord implements Record {
      * @return the size (short)
      */
     public short getSize() {
-        return (short)(5 + (paletteEntries.length * 4));
+        return (short)(3 + palette.getSize());
     }
 
     /**
@@ -149,12 +132,6 @@ public class CreatePalette extends ObjectRecord implements Record {
      */
     @Override
     public String toString() {
-        StringBuffer retVal = new StringBuffer("CreatePalette: \r\n");
-        
-        for(int i=0; i<paletteEntries.length; i++) {
-            retVal.append("  ").append(paletteEntries[i].toString()).append("\r\n");
-        }
-
-        return retVal.toString();
+        return "CreatePalette: \r\n" + this.palette.toString();
     }
 }

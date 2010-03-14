@@ -99,10 +99,7 @@ public class SetBKColor extends ShapeRecord implements Record {
 
         WMFConstants.writeLittleEndian(out, size);
         WMFConstants.writeLittleEndian(out, WMFConstants.WMF_RECORD_SETBKCOLOR);
-        out.write(color.getRed());
-        out.write(color.getGreen());
-        out.write(color.getBlue());
-        out.write(0);
+        WMFConstants.writeColorRef(out, color);
     }
 
     /**
@@ -113,12 +110,7 @@ public class SetBKColor extends ShapeRecord implements Record {
      */
     public void read(InputStream in) throws IOException {
         // size and type have already been read
-        int r = in.read();
-        int g = in.read();
-        int b = in.read();
-        in.read();
-
-        this.color = new Color(r, g, b);
+        this.color = WMFConstants.readLittleEndianColorRef(in);
     }
 
     /**
@@ -135,6 +127,7 @@ public class SetBKColor extends ShapeRecord implements Record {
      *
      * @return the content (String)
      */
+    @Override
     public String toString() {
         return "SetBKColor (" + this.color.toString() + ")";
     }

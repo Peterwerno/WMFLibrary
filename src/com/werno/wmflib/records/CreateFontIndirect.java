@@ -134,8 +134,7 @@ public class CreateFontIndirect extends ObjectRecord implements Record {
      */
     public void read(InputStream in) throws IOException {
         // the size and type have already been read
-        this.font = new Font();
-        this.font.read(in);
+        this.font = new Font(in);
     }
 
     /**
@@ -153,6 +152,7 @@ public class CreateFontIndirect extends ObjectRecord implements Record {
      *
      * @return the content (String)
      */
+    @Override
     public String toString() {
         return "CreateFontIndirect (" + this.font.toString() + ")";
     }

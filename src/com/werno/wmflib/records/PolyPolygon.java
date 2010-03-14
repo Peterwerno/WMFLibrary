@@ -130,10 +130,7 @@ public class PolyPolygon extends ShapeRecord implements Record {
 
         for(int i=0; i<len; i++) {
             for(int j=0; j<polygons[i].length; j++) {
-                PointS point = new PointS();
-
-                point.read(in);
-                polygons[i][j] = point;
+                polygons[i][j] = new PointS(in);
             }
         }
     }

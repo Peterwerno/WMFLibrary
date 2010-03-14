@@ -33,6 +33,7 @@ import java.io.OutputStream;
 import java.util.ArrayList;
 
 import com.werno.wmflib.WMFConstants;
+import com.werno.wmflib.records.objects.Rect;
 
 /**
  * This class writes some text to the WMF
@@ -54,10 +55,7 @@ public class ExtTextOut extends ShapeRecord implements Record{
     short y;
     String text;
     short options;
-    short x1;
-    short y1;
-    short x2;
-    short y2;
+    Rect rectangle;
     short[] dx;
 
     /**
@@ -69,10 +67,7 @@ public class ExtTextOut extends ShapeRecord implements Record{
         this.y = 0;
         this.text = "";
         this.options = 0;
-        this.x1 = 0;
-        this.y1 = 0;
-        this.x2 = 0;
-        this.y2 = 0;
+        this.rectangle = new Rect((short)0, (short)0, (short)0, (short)0);
         this.dx = null;
     }
 
@@ -88,10 +83,7 @@ public class ExtTextOut extends ShapeRecord implements Record{
         this.y = y;
         this.text = text;
         this.options = 0;
-        this.x1 = x;
-        this.y1 = y;
-        this.x2 = x;
-        this.y2 = y;
+        this.rectangle = new Rect(x, y, x, y);
         this.dx = null;
     }
 
@@ -179,75 +171,21 @@ public class ExtTextOut extends ShapeRecord implements Record{
     }
 
     /**
-     * Setter for the property x1
+     * Setter for property rectangle
      *
-     * @param x1 (short) new value of the property x1
+     * @param rectangle (Rect) new value of the property rectangle
      */
-    public void setX1(short x1) {
-        this.x1 = x1;
+    public void setRectangle(Rect rectangle) {
+        this.rectangle = rectangle;
     }
-
+    
     /**
-     * Getter for the property x1
-     *
-     * @return the value of the property x1 (short)
+     * Getter for property rectangle
+     * 
+     * @return the value of the property rectangle (Rect)
      */
-    public short getX1() {
-        return this.x1;
-    }
-
-    /**
-     * Setter for the property y1
-     *
-     * @param y1 (short) new value of the property y1
-     */
-    public void setY1(short y1) {
-        this.y1 = y1;
-    }
-
-    /**
-     * Getter for the property y1
-     *
-     * @return the value of the property y1 (short)
-     */
-    public short getY1() {
-        return this.y1;
-    }
-
-    /**
-     * Setter for the property x2
-     *
-     * @param x2 (short) new value of the property x2
-     */
-    public void setX2(short x2) {
-        this.x2 = x2;
-    }
-
-    /**
-     * Getter for the property x2
-     *
-     * @return the value of the property x2 (short)
-     */
-    public short getX2() {
-        return this.x2;
-    }
-
-    /**
-     * Setter for the property y2
-     *
-     * @param y2 (short) new value of the property y2
-     */
-    public void setY2(short y2) {
-        this.y2 = y2;
-    }
-
-    /**
-     * Getter for the property y2
-     *
-     * @return the value of the property y2 (short)
-     */
-    public short getY2() {
-        return this.y2;
+    public Rect getRectangle() {
+        return this.rectangle;
     }
 
     /**
@@ -284,12 +222,8 @@ public class ExtTextOut extends ShapeRecord implements Record{
         WMFConstants.writeLittleEndian(out, x);
         WMFConstants.writeLittleEndian(out, (short)strLen);
         WMFConstants.writeLittleEndian(out, options);
-        if((options & (OPAQUE | CLIPPED)) != 0) {
-            WMFConstants.writeLittleEndian(out, x1);
-            WMFConstants.writeLittleEndian(out, y1);
-            WMFConstants.writeLittleEndian(out, x2);
-            WMFConstants.writeLittleEndian(out, y2);
-        }
+        if((options & (OPAQUE | CLIPPED)) != 0)
+            this.rectangle.write(out);
         out.write(text.getBytes());
         if((strLen % 2) == 1) out.write(0);
         if(dx != null) {
@@ -319,10 +253,7 @@ public class ExtTextOut extends ShapeRecord implements Record{
         this.options = WMFConstants.readLittleEndianShort(in);
         if((this.options & (OPAQUE | CLIPPED)) != 0) {
             // read rectangle
-            this.x1 = WMFConstants.readLittleEndianShort(in);
-            this.y1 = WMFConstants.readLittleEndianShort(in);
-            this.x2 = WMFConstants.readLittleEndianShort(in);
-            this.y2 = WMFConstants.readLittleEndianShort(in);
+            this.rectangle = new Rect(in);
         }
         // The string:
         ByteArrayOutputStream baos = new ByteArrayOutputStream();

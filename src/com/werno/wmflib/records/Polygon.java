@@ -83,4 +83,20 @@ public class Polygon extends PolyLine implements Record {
             points[i].write(out);
         }
     }
+
+    /**
+     * Returns the content of the polygon record in a human readable format
+     *
+     * @return the content (String)
+     */
+    @Override
+    public String toString() {
+        StringBuffer retVal = new StringBuffer("Polygon, \r\n");
+
+        for(int i=0; i<points.length; i++) {
+            retVal.append("  ").append(points[i].toString()).append("\r\n");
+        }
+
+        return retVal.toString();
+    }
 }

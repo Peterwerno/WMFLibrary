@@ -178,6 +178,7 @@ public class AnimatePalette extends ShapeRecord implements Record {
      *
      * @return the content (String)
      */
+    @Override
     public String toString() {
         return "AnimatePalette: " + this.palette.toString();
     }

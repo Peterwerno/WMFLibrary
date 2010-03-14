@@ -32,6 +32,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 
 import com.werno.wmflib.WMFConstants;
+import com.werno.wmflib.records.objects.LogBrush;
 
 /**
  * This class implements the Create Brush Indirect record
@@ -60,29 +61,34 @@ public class CreateBrushIndirect extends ObjectRecord implements Record {
     public static final short HATCHSTYLE_DIAGCROSS = 0x0005;
 
     /** Properties */
-    private short brushStyle;
-    private Color color;
-    private short hatchStyle;
+    LogBrush logBrush;
 
     /**
      * Creates a new (blank) instance of CreateBrushIndirect. The properties
      * can then be set via the read method or the property setters.
      */
     public CreateBrushIndirect() {
-        this.brushStyle = 0;
-        this.color = Color.BLACK;
-        this.hatchStyle = 0;
+        this.logBrush = new LogBrush((short)0, Color.BLACK, (short)0);
+    }
+
+    /**
+     * Creates a new instance of CreateBrushIndirect
+     *
+     * @param logBrush (LogBrush) the brush object
+     */
+    public CreateBrushIndirect(LogBrush logBrush) {
+        this.logBrush = logBrush;
     }
 
     /**
      * Creates a new instance of CreateBrushIndirect
      *
      * @param brushStyle (short) the brush style
+     * @param color (Color) the color object
+     * @param hatchStyle (short) the hatch style
      */
     public CreateBrushIndirect(short brushStyle, Color color, short hatchStyle) {
-        this.brushStyle = brushStyle;
-        this.color = color;
-        this.hatchStyle = hatchStyle;
+        this.logBrush = new LogBrush(brushStyle, color, hatchStyle);
     }
 
     /**
@@ -97,57 +103,21 @@ public class CreateBrushIndirect extends ObjectRecord implements Record {
     }
 
     /**
-     * Setter for property brushStyle
+     * Setter for property logBrush
      *
-     * @param brushStyle (short) new value of the property brushStyle
+     * @param logBrush (LogBrush) new value of the property logBrush
      */
-    public void setBrushStyle(short brushStyle) {
-        this.brushStyle = brushStyle;
+    public void setLogBrush(LogBrush logBrush) {
+        this.logBrush = logBrush;
     }
 
     /**
-     * Getter for property brushStyle
+     * Getter for property logBrush
      *
-     * @return the value of the property brushStyle (short)
+     * @return the value of the property logBrush (LogBrush)
      */
-    public short getBrushStyle() {
-        return this.brushStyle;
-    }
-
-    /**
-     * Setter for property color
-     *
-     * @param color (Color) new value of the property color
-     */
-    public void setColor(Color color) {
-        this.color = color;
-    }
-
-    /**
-     * Getter for property color
-     *
-     * @return the value of the property color (Color)
-     */
-    public Color getColor() {
-        return this.color;
-    }
-
-    /**
-     * Setter for property hatchStyle
-     *
-     * @param hatchStyle (short) new value of the property hatchStyle
-     */
-    public void setHatchStyle(short hatchStyle) {
-        this.hatchStyle = hatchStyle;
-    }
-
-    /**
-     * Getter for property hatchStyle
-     *
-     * @return the value of the property hatchStyle (short)
-     */
-    public short getHatchStyle() {
-        return this.hatchStyle;
+    public LogBrush getLogBrush() {
+        return this.logBrush;
     }
 
     /**
@@ -161,13 +131,7 @@ public class CreateBrushIndirect extends ObjectRecord implements Record {
 
         WMFConstants.writeLittleEndian(out, size);
         WMFConstants.writeLittleEndian(out, WMFConstants.WMF_RECORD_CREATEBRUSHINDIRECT);
-        WMFConstants.writeLittleEndian(out, brushStyle);
-        // Here, the color is provided r-g-b-zero
-        out.write(color.getRed());
-        out.write(color.getGreen());
-        out.write(color.getBlue());
-        out.write(0);
-        WMFConstants.writeLittleEndian(out, hatchStyle);
+        this.logBrush.write(out);
     }
 
     /**
@@ -178,15 +142,7 @@ public class CreateBrushIndirect extends ObjectRecord implements Record {
      */
     public void read(InputStream in) throws IOException {
         // size and type have already been read
-        this.brushStyle = WMFConstants.readLittleEndianShort(in);
-
-        int r = in.read();
-        int g = in.read();
-        int b = in.read();
-        in.read();
-        this.color = new Color(r, g, b);
-
-        this.hatchStyle = WMFConstants.readLittleEndianShort(in);
+        this.logBrush = new LogBrush(in);
     }
 
     /**
@@ -204,7 +160,8 @@ public class CreateBrushIndirect extends ObjectRecord implements Record {
      *
      * @return the content (String)
      */
+    @Override
     public String toString() {
-        return "CreateBrushIndirect brushstyle: " + this.brushStyle + " color (" + this.color.toString() + "), hatchstyle: " + this.hatchStyle;
+        return "CreateBrushIndirect brushstyle: " + this.logBrush.toString();
     }
 }

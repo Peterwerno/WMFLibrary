@@ -122,8 +122,7 @@ public class CreatePenIndirect extends ObjectRecord implements Record {
      */
     public void read(InputStream in) throws IOException {
         // Size and type have already been read
-        this.pen = new Pen();
-        this.pen.read(in);
+        this.pen = new Pen(in);
     }
 
     /**
@@ -141,6 +140,7 @@ public class CreatePenIndirect extends ObjectRecord implements Record {
      *
      * @return the content (String)
      */
+    @Override
     public String toString() {
         return "CreatePenIndirect: (" + this.pen.toString() + ")";
     }
