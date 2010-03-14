@@ -202,6 +202,10 @@ public class WMFContainer {
                         record = new Polygon();
                         break;
 
+                    case WMFConstants.WMF_RECORD_POLYPOLYGON:
+                        record = new PolyPolygon();
+                        break;
+
                     case WMFConstants.WMF_RECORD_RECTANGLE:
                         record = new Rectangle();
                         break;
@@ -266,8 +270,52 @@ public class WMFContainer {
                         record = new AnimatePalette();
                         break;
 
+                    case WMFConstants.WMF_RECORD_EXCLUDECLIPRECT:
+                        record = new ExcludeClipRect();
+                        break;
+
+                    case WMFConstants.WMF_RECORD_INTERSECTCLIPRECT:
+                        record = new IntersectClipRect();
+                        break;
+
                     case WMFConstants.WMF_RECORD_MOVETO:
                         record = new MoveTo();
+                        break;
+
+                    case WMFConstants.WMF_RECORD_OFFSETCLIPRGN:
+                        record = new OffsetClipRgn();
+                        break;
+
+                    case WMFConstants.WMF_RECORD_OFFSETVIEWPORTORG:
+                        record = new OffsetViewportOrg();
+                        break;
+
+                    case WMFConstants.WMF_RECORD_OFFSETWINDOWORG:
+                        record = new OffsetWindowOrg();
+                        break;
+
+                    case WMFConstants.WMF_RECORD_REALIZEPALETTE:
+                        record = new RealizePalette();
+                        break;
+
+                    case WMFConstants.WMF_RECORD_RESIZEPALETTE:
+                        record = new ResizePalette();
+                        break;
+
+                    case WMFConstants.WMF_RECORD_RESTOREDC:
+                        record = new RestoreDC();
+                        break;
+
+                    case WMFConstants.WMF_RECORD_SAVEDC:
+                        record = new SaveDC();
+                        break;
+
+                    case WMFConstants.WMF_RECORD_SCALEVIEWPORTEXT:
+                        record = new ScaleViewportExt();
+                        break;
+
+                    case WMFConstants.WMF_RECORD_SCALEWINDOWEXT:
+                        record = new ScaleWindowExt();
                         break;
 
                     case WMFConstants.WMF_RECORD_SETBKCOLOR:
@@ -276,6 +324,10 @@ public class WMFContainer {
 
                     case WMFConstants.WMF_RECORD_SETBKMODE:
                         record = new SetBKMode();
+                        break;
+
+                    case WMFConstants.WMF_RECORD_SETLAYOUT:
+                        record = new SetLayout();
                         break;
 
                     case WMFConstants.WMF_RECORD_SETTEXTALIGN:
