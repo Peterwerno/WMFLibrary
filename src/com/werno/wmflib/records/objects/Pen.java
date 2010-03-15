@@ -59,7 +59,7 @@ public class Pen implements RecordObject {
 
     /** Properties */
     short penStyle;
-    int width;
+    short width;
     Color color;
 
     /**
@@ -76,10 +76,10 @@ public class Pen implements RecordObject {
      * Creates a new instance of Pen with all properties preset
      *
      * @param penStyle (short) the pen style
-     * @param width (int) the pen width
+     * @param width (short) the pen width
      * @param color (Color) the color
      */
-    public Pen(short penStyle, int width, Color color) {
+    public Pen(short penStyle, short width, Color color) {
         this.penStyle = penStyle;
         this.width = width;
         this.color = color;
@@ -116,18 +116,18 @@ public class Pen implements RecordObject {
     /**
      * Setter for property width
      *
-     * @param width (int) new value of property width
+     * @param width (short) new value of property width
      */
-    public void setWidth(int width) {
+    public void setWidth(short width) {
         this.width = width;
     }
 
     /**
      * Getter for property width
      *
-     * @return the value of the property width (int)
+     * @return the value of the property width (short)
      */
-    public int getWidth() {
+    public short getWidth() {
         return this.width;
     }
 

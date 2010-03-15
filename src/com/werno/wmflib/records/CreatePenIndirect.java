@@ -48,7 +48,7 @@ public class CreatePenIndirect extends ObjectRecord implements Record {
      * then be set via the read method or the property setters.
      */
     public CreatePenIndirect() {
-        this.pen = new Pen(Pen.PENSTYLE_SOLID, 0, Color.BLACK);
+        this.pen = new Pen(Pen.PENSTYLE_SOLID, (short)0, Color.BLACK);
     }
 
     /**
