@@ -330,12 +330,64 @@ public class WMFContainer {
                         record = new SetLayout();
                         break;
 
+                    case WMFConstants.WMF_RECORD_SETMAPMODE:
+                        record = new SetMapMode();
+                        break;
+
+                    case WMFConstants.WMF_RECORD_SETMAPPERFLAGS:
+                        record = new SetMapperFlags();
+                        break;
+
+                    case WMFConstants.WMF_RECORD_SETPALENTRIES:
+                        record = new SetPalEntries();
+                        break;
+
+                    case WMFConstants.WMF_RECORD_SETPOLYFILLMODE:
+                        record = new SetPolyFillMode();
+                        break;
+
+                    case WMFConstants.WMF_RECORD_SETRELABS:
+                        record = new SetRelAbs();
+                        break;
+
+                    case WMFConstants.WMF_RECORD_SETROP2:
+                        record = new SetROP2();
+                        break;
+
+                    case WMFConstants.WMF_RECORD_SETSTRETCHBLTMODE:
+                        record = new SetStretchBLTMode();
+                        break;
+
                     case WMFConstants.WMF_RECORD_SETTEXTALIGN:
                         record = new SetTextAlign();
                         break;
 
+                    case WMFConstants.WMF_RECORD_SETTEXTCHAREXTRA:
+                        record = new SetTextCharExtra();
+                        break;
+
                     case WMFConstants.WMF_RECORD_SETTEXTCOLOR:
                         record = new SetTextColor();
+                        break;
+
+                    case WMFConstants.WMF_RECORD_SETTEXTJUSTIFICATION:
+                        record = new SetTextJustification();
+                        break;
+
+                    case WMFConstants.WMF_RECORD_SETVIEWPORTEXT:
+                        record = new SetViewportExt();
+                        break;
+
+                    case WMFConstants.WMF_RECORD_SETVIEWPORTORG:
+                        record = new SetViewportOrg();
+                        break;
+
+                    case WMFConstants.WMF_RECORD_SETWINDOWEXT:
+                        record = new SetWindowExt();
+                        break;
+
+                    case WMFConstants.WMF_RECORD_SETWINDOWORG:
+                        record = new SetWindowOrg();
                         break;
                 }
 
