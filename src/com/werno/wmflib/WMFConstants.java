@@ -232,4 +232,33 @@ public class WMFConstants {
 
         return new Color(r, g, b);
     }
+
+    /**
+     * Reads a byte array from a stream and ensures that all buffer bytes have
+     * been read
+     *
+     * @param in (InputStream) the stream
+     * @param buffer (byte[]) the buffer
+     * @throws IOException
+     */
+    public static void readLittleEndian(InputStream in, byte[] buffer) throws IOException {
+        readLittleEndian(in, buffer, buffer.length);
+    }
+
+    /**
+     * Reads a byte array from a stream and ensures that all buffer bytes have
+     * been read
+     *
+     * @param in (InputStream) the stream
+     * @param buffer (byte[]) the buffer
+     * @param length (int) the number of bytes that should be read
+     * @throws IOException
+     */
+    public static void readLittleEndian(InputStream in, byte[] buffer, int length) throws IOException {
+        int rd = in.read(buffer);
+
+        while(rd < length) {
+            rd += in.read(buffer, rd, length-rd);
+        }
+    }
 }

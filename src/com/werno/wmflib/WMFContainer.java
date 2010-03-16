@@ -137,6 +137,18 @@ public class WMFContainer {
                 Record record = null;
 
                 switch (function) {
+                    case WMFConstants.WMF_RECORD_SETDIBTODEV:
+                        record = new SetDIBToDev();
+                        break;
+
+                    case WMFConstants.WMF_RECORD_STRETCHBLT:
+                        record = new StretchBLT();
+                        break;
+
+                    case WMFConstants.WMF_RECORD_STRETCHDIB:
+                        record = new StretchDIB();
+                        break;
+
                     case WMFConstants.WMF_RECORD_EOF:
                         record = new EOF();
                         eof = true;
@@ -388,6 +400,10 @@ public class WMFContainer {
 
                     case WMFConstants.WMF_RECORD_SETWINDOWORG:
                         record = new SetWindowOrg();
+                        break;
+
+                    case WMFConstants.WMF_RECORD_ESCAPE:
+                        record = new Escape();
                         break;
                 }
 
