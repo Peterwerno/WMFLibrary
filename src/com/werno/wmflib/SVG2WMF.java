@@ -39,6 +39,7 @@ import org.xml.sax.helpers.DefaultHandler;
 
 import com.werno.wmflib.records.*;
 
+import com.werno.wmflib.records.objects.Font;
 import com.werno.wmflib.records.objects.Pen;
 import com.werno.wmflib.records.objects.PointS;
 
@@ -148,6 +149,9 @@ public class SVG2WMF extends DefaultHandler {
         String fontFace;
         int fontSize;
         int position;
+        boolean bold;
+        boolean italic;
+        boolean underlined;
 
         /**
          * Creates a new instance of StoredFont and presets all properties
@@ -155,11 +159,17 @@ public class SVG2WMF extends DefaultHandler {
          * @param fontFace (String) the font face
          * @param fontSize (int) the font size
          * @param position (int) the position in the object list
+         * @param bold (boolean) the bold flag
+         * @param italic (boolean) the italic flag
+         * @param underlined (boolean) the underlined flag
          */
-        StoredFont(String fontFace, int fontSize, int position) {
+        StoredFont(String fontFace, int fontSize, int position, boolean bold, boolean italic, boolean underlined) {
             this.fontFace = fontFace;
             this.fontSize = fontSize;
             this.position = position;
+            this.bold = bold;
+            this.italic = italic;
+            this.underlined = underlined;
         }
 
         /**
@@ -190,6 +200,33 @@ public class SVG2WMF extends DefaultHandler {
         }
 
         /**
+         * Returns the bold flag
+         * 
+         * @return the bold flag (boolean)
+         */
+        public boolean isBold() {
+            return this.bold;
+        }
+
+        /**
+         * Returns the italic flag
+         *
+         * @return the italic flag (boolean)
+         */
+        public boolean isItalic() {
+            return this.italic;
+        }
+
+        /**
+         * Returns the underlined flag
+         *
+         * @return the underlined flag (boolean)
+         */
+        public boolean isUnderlined() {
+            return this.underlined;
+        }
+
+        /**
          * Returns a hashcode to make objects comparable in lists
          *
          * @return the hashcode (int)
@@ -209,7 +246,9 @@ public class SVG2WMF extends DefaultHandler {
         public boolean equals(Object oth) {
             if((oth != null) && (oth instanceof StoredFont)) {
                 StoredFont sf = (StoredFont)oth;
-                if((sf.getFontSize() == this.getFontSize() && (sf.getFontFace().equals(this.fontFace))))
+                if((sf.getFontSize() == this.getFontSize() && (sf.getFontFace().equals(this.fontFace)) &&
+                   (sf.isBold() == this.isBold()) && (sf.isItalic() == this.isItalic()) &&
+                   (sf.isUnderlined() == this.isUnderlined())))
                     return true;
             }
 
@@ -229,6 +268,12 @@ public class SVG2WMF extends DefaultHandler {
 
         String fontFamily = "arial";
         int fontSize = 8;
+        boolean bold = false;
+        boolean italic = false;
+        boolean underlined = false;
+
+        String shapeRendering = null;
+        String pointerEvents = null;
 
 
         /**
@@ -295,6 +340,51 @@ public class SVG2WMF extends DefaultHandler {
         }
 
         /**
+         * Returns the bold flag
+         *
+         * @return the bold flag (boolean)
+         */
+        public boolean isBold() {
+            return this.bold;
+        }
+
+        /**
+         * Returns the italic flag
+         *
+         * @return the italic flag (boolean)
+         */
+        public boolean isItalic() {
+            return this.italic;
+        }
+
+        /**
+         * Returns the underlined flag
+         *
+         * @return the underlined flag (boolean)
+         */
+        public boolean isUnderlined() {
+            return this.underlined;
+        }
+        
+        /**
+         * Returns the shape rendering
+         *
+         * @return the shape rendering (String)
+         */
+        public String getShapeRendering() {
+            return this.shapeRendering;
+        }
+
+        /**
+         * Returns the pointer events
+         *
+         * @return the pointer events (String)
+         */
+        public String getPointerEvents() {
+            return this.pointerEvents;
+        }
+
+        /**
          * For a given color description, returns the corresponding color object
          *
          * @param colorString (String) the color description
@@ -347,6 +437,12 @@ public class SVG2WMF extends DefaultHandler {
                     this.fontFamily = value;
                 else if("font-size".equals(name))
                     this.fontSize = Integer.parseInt(value);
+                else if("font-weight".equals(name)) {
+                    if("bold".equals(value))
+                        this.bold = true;
+                    else
+                        System.out.println("Ignored style: " + name + "=" + value);
+                }
                 else if("visibility".equals(name))
                     this.hidden = "hidden".equals(value);
                 else if("stroke-opacity".equals(name)) {
@@ -356,6 +452,10 @@ public class SVG2WMF extends DefaultHandler {
                     }
                     catch (Exception e) {}
                 }
+                else if("shape-rendering".equals(name))
+                    this.shapeRendering = value;
+                else if("pointer-events".equals(name))
+                    this.pointerEvents = value;
                 else
                     System.out.println("Ignored style: " + name + "=" + value);
             }
@@ -435,7 +535,7 @@ public class SVG2WMF extends DefaultHandler {
      * @param style (Style) the style
      */
     private void selectFont(Style style) {
-        StoredFont sf = new StoredFont(style.getFontFamily(), style.getFontSize(), this.objNum);
+        StoredFont sf = new StoredFont(style.getFontFamily(), style.getFontSize(), this.objNum, style.isBold(), style.isItalic(), style.isUnderlined());
 
         int objID = 0;
 
@@ -450,7 +550,15 @@ public class SVG2WMF extends DefaultHandler {
         }
         else {
             fonts.add(sf);
-            wmf.addRecord(new CreateFontIndirect(sf.getFontFace(), (short)sf.getFontSize()));
+            Font fnt = new Font();
+            fnt.setFaceName(sf.getFontFace());
+            fnt.setHeight((short)sf.getFontSize());
+
+            if(sf.isBold()) fnt.setWeight(Font.WEIGHT_BOLD);
+            if(sf.isItalic()) fnt.setItalic(true);
+            if(sf.isUnderlined()) fnt.setUnderline(true);
+
+            wmf.addRecord(new CreateFontIndirect(fnt));
             objID = this.objNum++;
         }
         wmf.addRecord(new SelectObject((short)objID));
