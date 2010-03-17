@@ -26,6 +26,8 @@
 
 package com.werno.wmflib.records;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -269,7 +271,25 @@ public class StretchBLT extends ShapeRecord implements Record {
     }
 
     /**
-     * Writes the content of the SetDIBToDev record to a stream
+     * Setter for property target
+     *
+     * @param target (Bitmap16) new value of property target
+     */
+    public void setTarget(Bitmap16 target) {
+        this.target = target;
+    }
+
+    /**
+     * Getter for property target
+     *
+     * @return the value of the property target (Bitmap16)
+     */
+    public Bitmap16 getTarget() {
+        return this.target;
+    }
+
+    /**
+     * Writes the content of the StretchBLT record to a stream
      *
      * @param out (OutputStream) the stream
      * @throws IOException
@@ -285,6 +305,7 @@ public class StretchBLT extends ShapeRecord implements Record {
         WMFConstants.writeLittleEndian(out, this.srcWidth);
         WMFConstants.writeLittleEndian(out, this.ySrc);
         WMFConstants.writeLittleEndian(out, this.xSrc);
+        if(this.target == null) WMFConstants.writeLittleEndian(out, (short)0);
         WMFConstants.writeLittleEndian(out, this.destHeight);
         WMFConstants.writeLittleEndian(out, this.destWidth);
         WMFConstants.writeLittleEndian(out, this.yDest);
@@ -293,28 +314,55 @@ public class StretchBLT extends ShapeRecord implements Record {
     }
 
     /**
-     * Reads the content of a SetDIBToDev record from a stream
+     * Reads the content of a StretchBLT record from a stream
      *
      * @param in (InputStream) the stream
      * @throws IOException
      */
     public void read(InputStream in) throws IOException {
         // size and type have already been read
+        // Problem is: We need the size here in order to determine wether
+        // the BitBLT operation is with or without bitmap.
+        // Therefore, read everything into a byte array, determine size,
+        // and then read the correct stuff
 
-        this.rasterOperation = WMFConstants.readLittleEndianInt(in);
-        this.srcHeight = WMFConstants.readLittleEndianShort(in);
-        this.srcWidth = WMFConstants.readLittleEndianShort(in);
-        this.ySrc = WMFConstants.readLittleEndianShort(in);
-        this.xSrc = WMFConstants.readLittleEndianShort(in);
-        this.destHeight = WMFConstants.readLittleEndianShort(in);
-        this.destWidth = WMFConstants.readLittleEndianShort(in);
-        this.yDest = WMFConstants.readLittleEndianShort(in);
-        this.xDest = WMFConstants.readLittleEndianShort(in);
-        try {
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        int b = in.read();
+        while(b >= 0) {
+            baos.write(b);
+            int avail = in.available();
+            byte[] buffer = new byte[avail];
+            int rd = in.read(buffer);
+            baos.write(buffer, 0, rd);
+            b = in.read();
+        }
+
+        byte[] buffer = baos.toByteArray();
+        in = new ByteArrayInputStream(buffer);
+
+        if(buffer.length > 28) {
+            this.rasterOperation = WMFConstants.readLittleEndianInt(in);
+            this.srcHeight = WMFConstants.readLittleEndianShort(in);
+            this.srcWidth = WMFConstants.readLittleEndianShort(in);
+            this.ySrc = WMFConstants.readLittleEndianShort(in);
+            this.xSrc = WMFConstants.readLittleEndianShort(in);
+            this.destHeight = WMFConstants.readLittleEndianShort(in);
+            this.destWidth = WMFConstants.readLittleEndianShort(in);
+            this.yDest = WMFConstants.readLittleEndianShort(in);
+            this.xDest = WMFConstants.readLittleEndianShort(in);
             this.target = new Bitmap16(in);
         }
-        catch (IOException e) {
-            // When here, then there is no target
+        else {
+            this.rasterOperation = WMFConstants.readLittleEndianInt(in);
+            this.srcHeight = WMFConstants.readLittleEndianShort(in);
+            this.srcWidth = WMFConstants.readLittleEndianShort(in);
+            this.ySrc = WMFConstants.readLittleEndianShort(in);
+            this.xSrc = WMFConstants.readLittleEndianShort(in);
+            WMFConstants.readLittleEndianShort(in);
+            this.destHeight = WMFConstants.readLittleEndianShort(in);
+            this.destWidth = WMFConstants.readLittleEndianShort(in);
+            this.yDest = WMFConstants.readLittleEndianShort(in);
+            this.xDest = WMFConstants.readLittleEndianShort(in);
             this.target = null;
         }
     }
@@ -326,13 +374,13 @@ public class StretchBLT extends ShapeRecord implements Record {
      */
     public short getSize() {
         if(this.target == null)
-            return (short)13;
+            return (short)14;
         
         return (short)(13 + this.target.getSize());
     }
 
     /**
-     * Returns the content of the SetDIBToDev record in a human readable format
+     * Returns the content of the StretchBLT record in a human readable format
      *
      * @return the content (String)
      */

@@ -137,6 +137,18 @@ public class WMFContainer {
                 Record record = null;
 
                 switch (function) {
+                    case WMFConstants.WMF_RECORD_BITBLT:
+                        record = new BitBLT();
+                        break;
+
+                    case WMFConstants.WMF_RECORD_DIBBITBLT:
+                        record = new DIBBitBLT();
+                        break;
+
+                    case WMFConstants.WMF_RECORD_DIBSTRETCHBLT:
+                        record = new DIBStretchBLT();
+                        break;
+
                     case WMFConstants.WMF_RECORD_SETDIBTODEV:
                         record = new SetDIBToDev();
                         break;
