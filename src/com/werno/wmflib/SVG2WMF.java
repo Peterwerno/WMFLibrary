@@ -475,7 +475,7 @@ public class SVG2WMF extends DefaultHandler {
             int y1 = Integer.parseInt(sizeSt.nextToken());
             int x2 = Integer.parseInt(sizeSt.nextToken());
             int y2 = Integer.parseInt(sizeSt.nextToken());
-            int twips = 72;
+            int twips = 1440;
             int mult = twips / 72;
 
             this.multiplier = 1;
