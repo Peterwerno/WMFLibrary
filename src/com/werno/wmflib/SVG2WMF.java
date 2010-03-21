@@ -621,6 +621,21 @@ public class SVG2WMF extends DefaultHandler {
                 }
             }
         }
+        else if("circle".equals(localName)) {
+            int cx = Integer.parseInt(attrs.getValue("cx")) * this.multiplier;
+            int cy = Integer.parseInt(attrs.getValue("cy")) * this.multiplier;
+            int r = Integer.parseInt(attrs.getValue("r")) * this.multiplier;
+
+            wmf.addRecord(new Ellipse((short)(cx-r), (short)(cy-r), (short)(cx+r), (short)(cy+r)));
+        }
+        else if("ellipse".equals(localName)) {
+            int cx = Integer.parseInt(attrs.getValue("cx")) * this.multiplier;
+            int cy = Integer.parseInt(attrs.getValue("cy")) * this.multiplier;
+            int rx = Integer.parseInt(attrs.getValue("rx")) * this.multiplier;
+            int ry = Integer.parseInt(attrs.getValue("ry")) * this.multiplier;
+
+            wmf.addRecord(new Ellipse((short)(cx-rx), (short)(cy-ry), (short)(cx+rx), (short)(cy+ry)));
+        }
         else if("line".equals(localName)) {
             int x1 = Integer.parseInt(attrs.getValue("x1")) * this.multiplier;
             int y1 = Integer.parseInt(attrs.getValue("y1")) * this.multiplier;
@@ -635,10 +650,6 @@ public class SVG2WMF extends DefaultHandler {
                 wmf.addRecord(new MoveTo((short)x1, (short)y1));
                 wmf.addRecord(new LineTo((short)x2, (short)y2));
             }
-        }
-        else if("text".equals(localName)) {
-            this.textAttrs = attrs;
-            this.cData = new StringBuffer("");
         }
         else if("polyline".equals(localName)) {
             Style style = new Style(attrs.getValue("style"));
@@ -655,6 +666,27 @@ public class SVG2WMF extends DefaultHandler {
             selectPen(style);
 
             wmf.addRecord(new PolyLine(points));
+        }
+        else if("polygon".equals(localName)) {
+            Style style = new Style(attrs.getValue("style"));
+            StringTokenizer pointsSt = new StringTokenizer(attrs.getValue("points"));
+            PointS[] points = new PointS[pointsSt.countTokens()];
+            for(int i=0; i<points.length; i++) {
+                StringTokenizer ptEntry = new StringTokenizer(pointsSt.nextToken(), ",");
+                short x = Short.parseShort(ptEntry.nextToken());
+                short y = Short.parseShort(ptEntry.nextToken());
+
+                points[i] = new PointS(x, y);
+            }
+
+            selectPen(style);
+            selectFill(style);
+
+            wmf.addRecord(new Polygon(points));
+        }
+        else if("text".equals(localName)) {
+            this.textAttrs = attrs;
+            this.cData = new StringBuffer("");
         }
         else {
             System.out.println("LocalName: " + localName);
