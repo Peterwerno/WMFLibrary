@@ -281,7 +281,7 @@ class SVG2WMFTest {
 
         assertEquals(15, find(records, CreatePenIndirect.class).getFirst().getPen().getWidth());
         Font font = find(records, CreateFontIndirect.class).getFirst().getFont();
-        assertEquals(100, font.getHeight());
+        assertEquals(-100, font.getHeight());
         assertEquals(900, font.getEscapement());
     }
 
@@ -338,7 +338,7 @@ class SVG2WMFTest {
         List<Font> fonts = find(records, CreateFontIndirect.class).stream().map(CreateFontIndirect::getFont).toList();
         // 0 is the default weight
         assertEquals(List.of(0, 700), fonts.stream().map(f -> (int)f.getWeight()).toList());
-        assertEquals(200, fonts.getLast().getHeight());
+        assertEquals(-200, fonts.getLast().getHeight());
     }
 
     @Test
@@ -360,5 +360,28 @@ class SVG2WMFTest {
         assertEquals(List.of("000000/20"), pens(wmf.getRecords()));
         assertEquals(CreateBrushIndirect.BRUSHSTYLE_NULL,
                 find(wmf.getRecords(), CreateBrushIndirect.class).getFirst().getLogBrush().getBrushStyle());
+    }
+
+    @Test
+    void placesTextOnItsBaseline() throws Exception {
+        List<Record> records = convert("<text x='20' y='30' font-size='12.5'>A</text><g text-anchor='middle'><text x='5'>B</text>"
+                + "<text>C</text><text style='text-anchor:end'>D</text><text text-anchor='start'>E</text></g>");
+
+        TextOut text = find(records, TextOut.class).getFirst();
+        assertEquals(200, text.getX());
+        assertEquals(300, text.getY());
+        assertEquals(-125, find(records, CreateFontIndirect.class).getFirst().getFont().getHeight());
+        // Baseline with left, center, right, left; only written when it changes
+        assertEquals(List.of(24, 30, 26, 24),
+                find(records, SetTextAlign.class).stream().map(a -> (int)a.getAlignmentMode()).toList());
+    }
+
+    @Test
+    void usesTheFirstFontOfAList() throws Exception {
+        List<Record> records = convert("<text font-family=\"'Times New Roman', Georgia, serif\">A</text>"
+                + "<text style='font-family:\"Verdana\"'>B</text><text font-family='sans-serif'>C</text>");
+
+        assertEquals(List.of("Times New Roman", "Verdana", "Arial"),
+                find(records, CreateFontIndirect.class).stream().map(f -> f.getFont().getFaceName()).toList());
     }
 }

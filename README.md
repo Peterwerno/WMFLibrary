@@ -77,6 +77,7 @@ the elements inside. The file needs a `viewBox`.
 - WMF has no curves in this form, so paths are converted to short lines. The
   content of `defs`, `symbol`, `clipPath`, `mask`, `marker` and `pattern` is not
   drawn, `use` is not supported.
+- Of a list of fonts, only the first one is used.
 - Text can be moved, scaled and rotated, but not skewed or mirrored. A pen has
   the same width in all directions, even if the drawing is scaled differently.
 - WMF only knows integers. Drawings smaller than 4000 units are therefore stored

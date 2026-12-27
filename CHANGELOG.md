@@ -4,6 +4,10 @@
 
 - SVG converter: paths (`path`) with all commands, including curves and arcs
 - SVG converter: transformations (`transform`) for all elements and groups
+- SVG converter: text has the right size and starts exactly at its position;
+  before, it was 10 to 20 % too small and too far to the left
+- SVG converter: `text-anchor` is supported, and the first font of a list like
+  `Georgia, serif` is used
 - SVG converter: colors, lines and fonts are inherited from groups and from the
   `svg` element. `currentColor` is drawn black.
 - SVG converter: `stroke-opacity="0"` only hides the outline, not the whole

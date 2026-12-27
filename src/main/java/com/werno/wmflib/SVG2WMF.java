@@ -101,6 +101,9 @@ public class SVG2WMF extends DefaultHandler {
     /** The last fill mode written, 0 = none */
     private short fillMode = 0;
 
+    /** The last text alignment written, -1 = none */
+    private short textAlign = -1;
+
     int objNum = 0;
     ArrayList<StoredObject> pens = new ArrayList<StoredObject>();
     ArrayList<StoredObject> fills = new ArrayList<StoredObject>();
@@ -312,7 +315,11 @@ public class SVG2WMF extends DefaultHandler {
     public static class Style {
         /** The properties that may also be given as single attributes */
         private static final Set<String> PROPERTIES = Set.of("fill", "fill-rule", "stroke", "stroke-width", "stroke-opacity",
-                "font-family", "font-size", "font-weight", "visibility", "shape-rendering", "pointer-events");
+                "font-family", "font-size", "font-weight", "text-anchor", "visibility", "shape-rendering", "pointer-events");
+
+        /** Fonts for the generic names, which WMF does not know */
+        private static final Map<String, String> GENERIC_FONTS = Map.of(
+                "serif", "Times New Roman", "sans-serif", "Arial", "monospace", "Courier New");
 
         /** The basic color names */
         private static final Map<String, Integer> COLOR_NAMES = Map.ofEntries(
@@ -335,6 +342,7 @@ public class SVG2WMF extends DefaultHandler {
         String fontFamily = "arial";
         int fontSize = 8;
         double exactFontSize = 8;
+        short textAlign = SetTextAlign.ALIGNMENT_LEFT;
         boolean bold = false;
         boolean italic = false;
         boolean underlined = false;
@@ -385,6 +393,7 @@ public class SVG2WMF extends DefaultHandler {
             this.fontFamily = parent.fontFamily;
             this.fontSize = parent.fontSize;
             this.exactFontSize = parent.exactFontSize;
+            this.textAlign = parent.textAlign;
             this.bold = parent.bold;
             this.italic = parent.italic;
             this.underlined = parent.underlined;
@@ -574,6 +583,18 @@ public class SVG2WMF extends DefaultHandler {
             }
         }
 
+        /**
+         * Returns the first font of a list, as WMF only knows a single one
+         *
+         * @param families (String) the list, names may be in quotes
+         * @return the name of the font (String)
+         */
+        private static String firstFont(String families) {
+            String name = families.split(",", 2)[0].replaceAll("[\"']", "").trim();
+
+            return GENERIC_FONTS.getOrDefault(name.toLowerCase(Locale.ROOT), name);
+        }
+
         private void applyProperty(String name, String value) {
             if("fill".equals(name))
                 this.fillColor = makeColor(value);
@@ -587,7 +608,13 @@ public class SVG2WMF extends DefaultHandler {
                 this.strokeWidth = (this.exactStrokeWidth == 0) ? 0 : Math.max(1, parseNumber(value));
             }
             else if("font-family".equals(name))
-                this.fontFamily = value;
+                this.fontFamily = firstFont(value);
+            else if("text-anchor".equals(name))
+                this.textAlign = switch(value) {
+                    case "middle" -> SetTextAlign.ALIGNMENT_CENTER;
+                    case "end" -> SetTextAlign.ALIGNMENT_RIGHT;
+                    default -> SetTextAlign.ALIGNMENT_LEFT;
+                };
             else if("font-size".equals(name)) {
                 this.exactFontSize = parseDouble(value);
                 this.fontSize = parseNumber(value);
@@ -733,6 +760,20 @@ public class SVG2WMF extends DefaultHandler {
         if(mode != this.fillMode) {
             wmf.addRecord(new SetPolyFillMode(mode));
             this.fillMode = mode;
+        }
+    }
+
+    /**
+     * Writes the text alignment, if it differs from the current one. The
+     * vertical position is always the baseline, as in SVG.
+     *
+     * @param style (Style) the style
+     */
+    private void selectTextAlign(Style style) {
+        short align = (short)(SetTextAlign.ALIGNMENT_BASELINE | style.textAlign);
+        if(align != this.textAlign) {
+            wmf.addRecord(new SetTextAlign(align));
+            this.textAlign = align;
         }
     }
 
@@ -947,7 +988,8 @@ public class SVG2WMF extends DefaultHandler {
             fonts.add(sf);
             Font fnt = new Font();
             fnt.setFaceName(sf.getFontFace());
-            fnt.setHeight((short)sf.getFontSize());
+            // A positive height would include the space above and below the letters
+            fnt.setHeight((short)-sf.getFontSize());
             fnt.setEscapement((short)sf.angle);
             fnt.setOrientation((short)sf.angle);
 
@@ -1146,9 +1188,9 @@ public class SVG2WMF extends DefaultHandler {
         else if("text".equals(localName) && (this.textAttrs != null)) {
             Style fontStyle = this.style;
             if(!fontStyle.hidden) {
-                PointS position = toPoint(parseDouble(this.textAttrs.getValue("x")) - fontStyle.exactFontSize / 3,
-                        parseDouble(this.textAttrs.getValue("y")) - fontStyle.exactFontSize);
+                PointS position = toPoint(parseDouble(this.textAttrs.getValue("x")), parseDouble(this.textAttrs.getValue("y")));
                 this.selectFont(fontStyle);
+                this.selectTextAlign(fontStyle);
                 wmf.addRecord(new TextOut(position.getX(), position.getY(), this.cData.toString()));
             }
             this.textAttrs = null;

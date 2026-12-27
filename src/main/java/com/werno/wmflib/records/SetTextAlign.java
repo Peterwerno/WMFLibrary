@@ -42,6 +42,8 @@ public class SetTextAlign extends ShapeRecord implements Record {
     public static final short ALIGNMENT_LEFT = 0x0000;
     public static final short ALIGNMENT_RIGHT = 0x0002;
     public static final short ALIGNMENT_CENTER = 0x0006;
+    /** Vertical alignment, can be combined with one of the others */
+    public static final short ALIGNMENT_BASELINE = 0x0018;
 
     /** Properties */
     short alignmentMode;
