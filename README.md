@@ -15,6 +15,11 @@ last state.
 
 There are no other dependencies. Xerces is not needed anymore.
 
+## Download
+
+The finished JAR files are attached to the
+[releases](https://github.com/Peterwerno/WMFLibrary/releases).
+
 ## Build
 
 In NetBeans: *File > Open Project* and choose this folder. On the command line:
@@ -23,7 +28,7 @@ In NetBeans: *File > Open Project* and choose this folder. On the command line:
 mvn verify
 ```
 
-The library is then in `target/wmflibrary-2.0.0-SNAPSHOT.jar`.
+The library is then in the folder `target`.
 
 ## Usage
 
@@ -67,21 +72,9 @@ Supported are `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon` and
 gradients and styles inherited from groups are ignored. Text is always black.
 Coordinates are rounded to integers.
 
-## Changes since the version of 2010
+## Changes
 
-- Maven project for Java 25 with a module descriptor (`com.werno.wmflib`)
-- `getSize()` returns `int` instead of `short`, so that large bitmaps work.
-  Own implementations of `Record` or `RecordObject` have to be adapted.
-- Reading files works; before, it failed even for files written by the library
-- `WMFContainer.getRecords()` gives access to the records
-- Records with an unknown type are kept as `UnknownRecord`
-- Device-independent bitmaps are read and written completely
-- Correct checksum and size in the file headers
-- Fixed the records DIBBitBLT, DIBStretchBLT, SetMapperFlags, ExtFloodFill,
-  ExtTextOut, Escape, FrameRegion, StretchDIB and the region scans
-- Text is always stored in the Windows character set (windows-1252)
-- SVG converter: the drawing fills the image, reused fill colors are correct,
-  decimals, color names and `fill="..."` attributes are understood
+See [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
