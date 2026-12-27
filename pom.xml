@@ -11,13 +11,13 @@
 
     <name>WMFLibrary</name>
     <description>Java library to read and write WMF (Windows Metafile Format) files, including an SVG to WMF converter</description>
-    <url>https://sourceforge.net/projects/wmflibrary/</url>
+    <url>https://github.com/Peterwerno/WMFLibrary</url>
     <inceptionYear>2010</inceptionYear>
 
     <licenses>
         <license>
-            <name>GNU Lesser General Public License, Version 3</name>
-            <url>https://www.gnu.org/licenses/lgpl-3.0.html</url>
+            <name>GNU Lesser General Public License v2.1 or later</name>
+            <url>https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html</url>
         </license>
     </licenses>
 

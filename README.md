@@ -85,4 +85,5 @@ Coordinates are rounded to integers.
 
 ## License
 
-GNU Lesser General Public License, see [LICENSE](LICENSE).
+GNU Lesser General Public License, version 2.1 or (at your option) any later
+version, see [LICENSE](LICENSE).
