@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.0 (2026-12-27)
+## 0.9.0 (2026-12-27)
 
 First release on GitHub. Requires Java 25 or newer. Changes since the alpha
 version of 2010 on SourceForge:
