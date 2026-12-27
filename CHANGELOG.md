@@ -4,6 +4,10 @@
 
 - SVG converter: paths (`path`) with all commands, including curves and arcs
 - SVG converter: transformations (`transform`) for all elements and groups
+- SVG converter: colors, lines and fonts are inherited from groups and from the
+  `svg` element. `currentColor` is drawn black.
+- SVG converter: `stroke-opacity="0"` only hides the outline, not the whole
+  element; `visibility` works for lines, polylines and polygons, too
 - SVG converter: small drawings are stored with a higher resolution, so that
   coordinates are not rounded to whole SVG units anymore. The coordinates in the
   WMF file are larger than before, the size of the image is the same.

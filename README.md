@@ -69,10 +69,11 @@ explicitly as well.
 
 Supported are `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`,
 `polygon` and `text`, and the attribute `transform` for these elements and for
-groups. The file needs a `viewBox`.
+groups. Colors, lines and fonts set for a group or the whole drawing apply to
+the elements inside. The file needs a `viewBox`.
 
-- Style sheets, gradients, transparency and styles inherited from groups are
-  ignored. Text is always black.
+- Style sheets, gradients, transparency and `display` are ignored. Text is
+  always black, and so is `currentColor`.
 - WMF has no curves in this form, so paths are converted to short lines. The
   content of `defs`, `symbol`, `clipPath`, `mask`, `marker` and `pattern` is not
   drawn, `use` is not supported.

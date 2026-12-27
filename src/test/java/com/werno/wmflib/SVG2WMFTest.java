@@ -308,4 +308,57 @@ class SVG2WMFTest {
             assertTrue(find(wmf.getRecords(), SetWindowExt.class).getFirst().toString().contains("(" + test[1] + ","));
         }
     }
+
+    private static List<String> pens(List<Record> records) {
+        return find(records, CreatePenIndirect.class).stream().map(CreatePenIndirect::getPen)
+                .map(p -> String.format("%06x/%d", p.getColor().getRGB() & 0xFFFFFF, p.getWidth())).toList();
+    }
+
+    @Test
+    void groupsPassOnTheirStyle() throws Exception {
+        String line = "<line x2='5'/>";
+        List<Record> records = convert("<g stroke='red' stroke-width='2'>" + line
+                + "<g style='stroke:blue'>" + line + "<line x2='5' stroke='lime' style='stroke-width:3'/></g></g>"
+                // The style ends with the group
+                + line);
+
+        assertEquals(List.of("ff0000/20", "0000ff/20", "00ff00/30"), pens(records));
+        assertEquals(3, find(records, LineTo.class).size());
+    }
+
+    @Test
+    void elementsOverrideTheStyleOfTheirGroup() throws Exception {
+        List<Record> records = convert("<g fill='none' stroke='red' visibility='hidden' font-weight='bold' font-size='20'>"
+                + "<path d='M0 0H9V9Z'/><polygon points='0,0 9,0 9,9'/><polyline points='0,0 9,0'/><line x2='9'/>"
+                + "<path d='M0 0H9V9Z' visibility='visible' fill='blue' stroke='none'/>"
+                + "<text visibility='visible' font-weight='normal'>A</text><text visibility='visible' font-size='inherit'>B</text></g>");
+
+        assertEquals(1, find(records, PolyLine.class).size());
+        assertEquals(List.of("0000ff/1"), pens(records));
+        List<Font> fonts = find(records, CreateFontIndirect.class).stream().map(CreateFontIndirect::getFont).toList();
+        // 0 is the default weight
+        assertEquals(List.of(0, 700), fonts.stream().map(f -> (int)f.getWeight()).toList());
+        assertEquals(200, fonts.getLast().getHeight());
+    }
+
+    @Test
+    void transparentOutlineKeepsTheFill() throws Exception {
+        List<Record> records = convert("<g stroke='red' stroke-opacity='0' fill='blue'><path d='M0 0H9V9Z'/>"
+                + "<line x2='5' stroke-opacity='1'/></g>");
+
+        assertEquals(List.of("0000ff/1", "ff0000/10"), pens(records));
+    }
+
+    /** The style of typical icons is set in the svg element */
+    @Test
+    void drawingPassesOnItsStyle() throws Exception {
+        WMFContainer wmf = new WMFContainer();
+        String svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400' fill='none' stroke='currentColor'"
+                + " stroke-width='2' font-size='1em'><path d='M0 0H9V9Z'/></svg>";
+        SVG2WMF.convert(new ByteArrayInputStream(svg.getBytes()), wmf);
+
+        assertEquals(List.of("000000/20"), pens(wmf.getRecords()));
+        assertEquals(CreateBrushIndirect.BRUSHSTYLE_NULL,
+                find(wmf.getRecords(), CreateBrushIndirect.class).getFirst().getLogBrush().getBrushStyle());
+    }
 }

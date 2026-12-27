@@ -91,6 +91,10 @@ public class SVG2WMF extends DefaultHandler {
     private AffineTransform transform = new AffineTransform();
     private final Deque<AffineTransform> transforms = new ArrayDeque<>();
 
+    /** Style of the current element, and those of its ancestors */
+    private Style style = new Style(new AttributesImpl());
+    private final Deque<Style> styles = new ArrayDeque<>();
+
     /** Nesting depth inside of an element that is not drawn, 0 = outside */
     private int notDrawnDepth = 0;
 
@@ -312,7 +316,7 @@ public class SVG2WMF extends DefaultHandler {
 
         /** The basic color names */
         private static final Map<String, Integer> COLOR_NAMES = Map.ofEntries(
-                Map.entry("black", 0x000000), Map.entry("silver", 0xC0C0C0), Map.entry("gray", 0x808080),
+                Map.entry("black", 0x000000), Map.entry("currentcolor", 0x000000), Map.entry("silver", 0xC0C0C0), Map.entry("gray", 0x808080),
                 Map.entry("white", 0xFFFFFF), Map.entry("maroon", 0x800000), Map.entry("red", 0xFF0000),
                 Map.entry("purple", 0x800080), Map.entry("fuchsia", 0xFF00FF), Map.entry("green", 0x008000),
                 Map.entry("lime", 0x00FF00), Map.entry("olive", 0x808000), Map.entry("yellow", 0xFFFF00),
@@ -324,6 +328,7 @@ public class SVG2WMF extends DefaultHandler {
         Color color;
         int strokeWidth = 0;
         double exactStrokeWidth = 0;
+        boolean strokeTransparent = false;
         boolean evenOdd = false;
         boolean hidden = false;
 
@@ -359,6 +364,42 @@ public class SVG2WMF extends DefaultHandler {
             this.strokeWidth = 1;
             this.exactStrokeWidth = 1;
 
+            parseAttributes(attrs);
+        }
+
+        /**
+         * Creates a new style object for an element inside of another one,
+         * starting with the style of the outer element
+         *
+         * @param parent (Style) the style of the outer element
+         * @param attrs (Attributes) the attributes of the element
+         */
+        Style(Style parent, Attributes attrs) {
+            this.fillColor = parent.fillColor;
+            this.color = parent.color;
+            this.strokeWidth = parent.strokeWidth;
+            this.exactStrokeWidth = parent.exactStrokeWidth;
+            this.strokeTransparent = parent.strokeTransparent;
+            this.evenOdd = parent.evenOdd;
+            this.hidden = parent.hidden;
+            this.fontFamily = parent.fontFamily;
+            this.fontSize = parent.fontSize;
+            this.exactFontSize = parent.exactFontSize;
+            this.bold = parent.bold;
+            this.italic = parent.italic;
+            this.underlined = parent.underlined;
+            this.shapeRendering = parent.shapeRendering;
+            this.pointerEvents = parent.pointerEvents;
+
+            parseAttributes(attrs);
+        }
+
+        /**
+         * Reads the single attributes and then the style attribute
+         *
+         * @param attrs (Attributes) the attributes of the element
+         */
+        private void parseAttributes(Attributes attrs) {
             for(int i=0; i<attrs.getLength(); i++) {
                 if(PROPERTIES.contains(attrs.getLocalName(i)))
                     setProperty(attrs.getLocalName(i), attrs.getValue(i).trim());
@@ -522,6 +563,18 @@ public class SVG2WMF extends DefaultHandler {
          * @param value (String) the value
          */
         private void setProperty(String name, String value) {
+            // The value of the outer element is already set
+            if("inherit".equals(value)) return;
+
+            try {
+                applyProperty(name, value);
+            }
+            catch (NumberFormatException nfe) {
+                LOG.log(System.Logger.Level.WARNING, "Unsupported value: {0}={1}", name, value);
+            }
+        }
+
+        private void applyProperty(String name, String value) {
             if("fill".equals(name))
                 this.fillColor = makeColor(value);
             else if("stroke".equals(name))
@@ -542,6 +595,8 @@ public class SVG2WMF extends DefaultHandler {
             else if("font-weight".equals(name)) {
                 if("bold".equals(value))
                     this.bold = true;
+                else if("normal".equals(value))
+                    this.bold = false;
                 else
                     LOG.log(System.Logger.Level.DEBUG, "Ignored style: {0}={1}", name, value);
             }
@@ -550,7 +605,7 @@ public class SVG2WMF extends DefaultHandler {
             else if("stroke-opacity".equals(name)) {
                 try {
                     double dblVal = Double.parseDouble(value);
-                    if(dblVal <= 0.0) this.hidden = true;
+                    this.strokeTransparent = (dblVal <= 0.0);
                 }
                 catch (Exception e) {}
             }
@@ -604,7 +659,7 @@ public class SVG2WMF extends DefaultHandler {
      * @return if there is an outline (boolean)
      */
     private static boolean hasStroke(Style style) {
-        return (style.color != null) && (style.exactStrokeWidth > 0);
+        return (style.color != null) && (style.exactStrokeWidth > 0) && !style.strokeTransparent;
     }
 
     /**
@@ -962,13 +1017,16 @@ public class SVG2WMF extends DefaultHandler {
      */
     @Override
     public void startElement(String uri, String localName, String qName, Attributes attrs) throws SAXException {
-        // Every element has its own transformation, endElement restores the old one
+        // Every element has its own transformation and style, endElement restores the old ones
         this.transforms.push(this.transform);
+        this.styles.push(this.style);
 
         if((this.notDrawnDepth > 0) || NOT_DRAWN.contains(localName)) {
             this.notDrawnDepth++;
             return;
         }
+
+        this.style = new Style(this.style, attrs);
 
         if(attrs.getValue("transform") != null) {
             this.transform = new AffineTransform(this.transform);
@@ -987,7 +1045,6 @@ public class SVG2WMF extends DefaultHandler {
             double y = parseDouble(attrs.getValue("y"));
             double width = parseDouble(attrs.getValue("width"));
             double height = parseDouble(attrs.getValue("height"));
-            Style style = new Style(attrs);
 
             if(!style.isHidden()) {
                 if(isAxisAligned()) {
@@ -1018,20 +1075,17 @@ public class SVG2WMF extends DefaultHandler {
         }
         else if("circle".equals(localName)) {
             double r = parseDouble(attrs.getValue("r"));
-            Style style = new Style(attrs);
 
             if(!style.isHidden())
                 drawEllipse(parseDouble(attrs.getValue("cx")), parseDouble(attrs.getValue("cy")), r, r, style);
         }
         else if("ellipse".equals(localName)) {
-            Style style = new Style(attrs);
 
             if(!style.isHidden())
                 drawEllipse(parseDouble(attrs.getValue("cx")), parseDouble(attrs.getValue("cy")),
                         parseDouble(attrs.getValue("rx")), parseDouble(attrs.getValue("ry")), style);
         }
         else if("path".equals(localName)) {
-            Style style = new Style(attrs);
 
             if(!style.isHidden())
                 drawPath(SVGData.parsePath(attrs.getValue("d")), style);
@@ -1039,29 +1093,26 @@ public class SVG2WMF extends DefaultHandler {
         else if("line".equals(localName)) {
             PointS from = toPoint(parseDouble(attrs.getValue("x1")), parseDouble(attrs.getValue("y1")));
             PointS to = toPoint(parseDouble(attrs.getValue("x2")), parseDouble(attrs.getValue("y2")));
-            Style style = new Style(attrs);
 
-            if(hasStroke(style)) {
+            if(!style.isHidden() && hasStroke(style)) {
                 selectPen(style);
                 wmf.addRecord(new MoveTo(from.getX(), from.getY()));
                 wmf.addRecord(new LineTo(to.getX(), to.getY()));
             }
         }
         else if("polyline".equals(localName)) {
-            Style style = new Style(attrs);
             PointS[] points = toPoints(attrs.getValue("points"));
 
-            if(points.length > 1) {
+            if(!style.isHidden() && (points.length > 1)) {
                 selectPen(style);
                 wmf.addRecord(new PolyLine(points));
             }
         }
         else if("polygon".equals(localName)) {
-            Style style = new Style(attrs);
 
             PointS[] points = toPoints(attrs.getValue("points"));
 
-            if(points.length > 1) {
+            if(!style.isHidden() && (points.length > 1)) {
                 selectPen(style);
                 selectFill(style);
                 selectFillMode(style);
@@ -1093,7 +1144,7 @@ public class SVG2WMF extends DefaultHandler {
         if(this.notDrawnDepth > 0)
             this.notDrawnDepth--;
         else if("text".equals(localName) && (this.textAttrs != null)) {
-            Style fontStyle = new Style(this.textAttrs);
+            Style fontStyle = this.style;
             if(!fontStyle.hidden) {
                 PointS position = toPoint(parseDouble(this.textAttrs.getValue("x")) - fontStyle.exactFontSize / 3,
                         parseDouble(this.textAttrs.getValue("y")) - fontStyle.exactFontSize);
@@ -1104,6 +1155,7 @@ public class SVG2WMF extends DefaultHandler {
         }
 
         this.transform = this.transforms.pop();
+        this.style = this.styles.pop();
     }
 
     /**
