@@ -27,10 +27,13 @@
 package com.werno.wmflib;
 
 import java.io.ByteArrayInputStream;
+import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 import com.werno.wmflib.records.*;
 // Explicit import, because java.lang.Record exists since Java 16
@@ -72,19 +75,37 @@ public class WMFContainer {
         return this.totalRecordSize;
     }
 
-    public void addRecord(Record record) {
-        int size = record.getSize();
+    /**
+     * Returns all records in file order, e.g. after reading a file
+     *
+     * @return an unmodifiable view of the records (List)
+     */
+    public List<Record> getRecords() {
+        return Collections.unmodifiableList(this.records);
+    }
 
+    /**
+     * Adds a record at the end
+     *
+     * @param record (Record) the record
+     */
+    public void addRecord(Record record) {
         if(record.isObject()) this.objectCount++;
 
-        if(size > maxRecordSize) maxRecordSize = size;
-        totalRecordSize += size;
+        // The placeable header is not a part of the metafile itself
+        if(!(record instanceof Placeable)) {
+            int size = record.getSize();
+
+            // The header counts for the total size, but it is not a record
+            if((size > maxRecordSize) && !(record instanceof Header)) maxRecordSize = size;
+            totalRecordSize += size;
+        }
 
         records.add(record);
     }
 
     /**
-     * Writes the current container contents to a WMF Stream
+     * Writes the current container contents to a WMF Stream and closes it
      *
      * @param out (OutputStream) the stream to write to
      * @throws IOException
@@ -108,331 +129,132 @@ public class WMFContainer {
      * @throws IOException
      */
     public void read(InputStream in) throws IOException {
-        boolean eof = false;
-        boolean first = true;
-
-        this.records = new ArrayList<Record>();
+        this.records = new ArrayList<>();
         this.objectCount = 0;
         this.totalRecordSize = 0;
         this.maxRecordSize = 0;
 
-        while(!eof) {
+        int key = WMFConstants.readLittleEndianInt(in);
+
+        // The placeable header is optional
+        if(key == Placeable.PLACEABLE_KEY) {
+            Placeable placeable = new Placeable();
+            placeable.setHwmf(WMFConstants.readLittleEndianShort(in));
+            placeable.read(in);
+            addRecord(placeable);
+
+            key = WMFConstants.readLittleEndianInt(in);
+        }
+
+        // Low word: type, high word: size of the header
+        Header header = new Header(this, (short)key, WMFConstants.readLittleEndianShort(in));
+        if(((header.getType() != Header.HEADER_TYPE_MEMORY) && (header.getType() != Header.HEADER_TYPE_DISK)) ||
+           ((key >>> 16) != header.getSize()))
+            throw new IOException("Not a WMF file");
+        header.read(in);
+        addRecord(header);
+
+        Record record;
+        do {
+            // The size is given in 16 bit words, including size and function
             int length = WMFConstants.readLittleEndianInt(in);
             short function = WMFConstants.readLittleEndianShort(in);
+            if((length < 3) || (length > Integer.MAX_VALUE / 2))
+                throw new IOException("Invalid WMF record size: " + length);
 
-            if((length == Placeable.PLACEABLE_KEY) && first) {
-                Placeable placeable = new Placeable();
-                placeable.read(in);
-                placeable.setHwmf(function);
+            byte[] data = WMFConstants.readBytes(in, (length - 3) * 2);
 
-                records.add(placeable);
+            record = createRecord(function);
+            try {
+                record.read(new ByteArrayInputStream(data));
             }
-            else if(first) {
-                Header header = new Header(this);
-                header.read(in);
-
-                records.add(header);
-                
-                first = false;
+            catch (EOFException eofe) {
+                throw new IOException(String.format("WMF record 0x%04X is too short", function), eofe);
             }
-            else {
-                Record record = null;
 
-                switch (function) {
-                    case WMFConstants.WMF_RECORD_BITBLT:
-                        record = new BitBLT();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_DIBBITBLT:
-                        record = new DIBBitBLT();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_DIBSTRETCHBLT:
-                        record = new DIBStretchBLT();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_SETDIBTODEV:
-                        record = new SetDIBToDev();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_STRETCHBLT:
-                        record = new StretchBLT();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_STRETCHDIB:
-                        record = new StretchDIB();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_EOF:
-                        record = new EOF();
-                        eof = true;
-                        break;
-
-                    case WMFConstants.WMF_RECORD_ARC:
-                        record = new Arc();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_CHORD:
-                        record = new Chord();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_ELLIPSE:
-                        record = new Ellipse();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_EXTFLOODFILL:
-                        record = new ExtFloodFill();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_EXTTEXTOUT:
-                        record = new ExtTextOut();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_FILLREGION:
-                        record = new FillRegion();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_FLOODFILL:
-                        record = new FloodFill();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_FRAMEREGION:
-                        record = new FrameRegion();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_INVERTREGION:
-                        record = new InvertRegion();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_LINETO:
-                        record = new LineTo();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_PAINTREGION:
-                        record = new PaintRegion();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_PATBLT:
-                        record = new PatBLT();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_PIE:
-                        record = new Pie();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_POLYLINE:
-                        record = new PolyLine();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_POLYGON:
-                        record = new Polygon();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_POLYPOLYGON:
-                        record = new PolyPolygon();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_RECTANGLE:
-                        record = new Rectangle();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_ROUNDRECT:
-                        record = new RoundRect();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_SETPIXEL:
-                        record = new SetPixel();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_TEXTOUT:
-                        record = new TextOut();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_CREATEBRUSHINDIRECT:
-                        record = new CreateBrushIndirect();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_CREATEFONTINDIRECT:
-                        record = new CreateFontIndirect();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_CREATEPALETTE:
-                        record = new CreatePalette();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_CREATEPATTERNBRUSH:
-                        record = new CreatePatternBrush();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_CREATEPENINDIRECT:
-                        record = new CreatePenIndirect();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_CREATEREGION:
-                        record = new CreateRegion();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_DELETEOBJECT:
-                        record = new DeleteObject();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_DIBCREATEPATTERNBRUSH:
-                        record = new DIBCreatePatternBrush();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_SELECTCLIPREGION:
-                        record = new SelectClipRegion();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_SELECTOBJECT:
-                        record = new SelectObject();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_SELECTPALETTE:
-                        record = new SelectPalette();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_ANIMATEPALETTE:
-                        record = new AnimatePalette();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_EXCLUDECLIPRECT:
-                        record = new ExcludeClipRect();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_INTERSECTCLIPRECT:
-                        record = new IntersectClipRect();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_MOVETO:
-                        record = new MoveTo();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_OFFSETCLIPRGN:
-                        record = new OffsetClipRgn();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_OFFSETVIEWPORTORG:
-                        record = new OffsetViewportOrg();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_OFFSETWINDOWORG:
-                        record = new OffsetWindowOrg();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_REALIZEPALETTE:
-                        record = new RealizePalette();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_RESIZEPALETTE:
-                        record = new ResizePalette();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_RESTOREDC:
-                        record = new RestoreDC();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_SAVEDC:
-                        record = new SaveDC();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_SCALEVIEWPORTEXT:
-                        record = new ScaleViewportExt();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_SCALEWINDOWEXT:
-                        record = new ScaleWindowExt();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_SETBKCOLOR:
-                        record = new SetBKColor();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_SETBKMODE:
-                        record = new SetBKMode();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_SETLAYOUT:
-                        record = new SetLayout();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_SETMAPMODE:
-                        record = new SetMapMode();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_SETMAPPERFLAGS:
-                        record = new SetMapperFlags();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_SETPALENTRIES:
-                        record = new SetPalEntries();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_SETPOLYFILLMODE:
-                        record = new SetPolyFillMode();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_SETRELABS:
-                        record = new SetRelAbs();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_SETROP2:
-                        record = new SetROP2();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_SETSTRETCHBLTMODE:
-                        record = new SetStretchBLTMode();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_SETTEXTALIGN:
-                        record = new SetTextAlign();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_SETTEXTCHAREXTRA:
-                        record = new SetTextCharExtra();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_SETTEXTCOLOR:
-                        record = new SetTextColor();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_SETTEXTJUSTIFICATION:
-                        record = new SetTextJustification();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_SETVIEWPORTEXT:
-                        record = new SetViewportExt();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_SETVIEWPORTORG:
-                        record = new SetViewportOrg();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_SETWINDOWEXT:
-                        record = new SetWindowExt();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_SETWINDOWORG:
-                        record = new SetWindowOrg();
-                        break;
-
-                    case WMFConstants.WMF_RECORD_ESCAPE:
-                        record = new Escape();
-                        break;
-                }
-
-                byte[] buffer = new byte[length*2];
-                for(int i=0; i<length*2; i++) {
-                    buffer[i] = (byte)in.read();
-                }
-                // TODO: Use the read(byte[]) - method
-
-                ByteArrayInputStream bais = new ByteArrayInputStream(buffer);
-
-                record.read(bais);
-                
-                this.records.add(record);
-            }
-        }
+            addRecord(record);
+        } while(!(record instanceof EOF));
+    }
+
+    /**
+     * Creates an empty record for the given function code
+     *
+     * @param function (short) the function code
+     * @return the record, an UnknownRecord for unknown codes (Record)
+     */
+    private static Record createRecord(short function) {
+        return switch (function) {
+            case WMFConstants.WMF_RECORD_BITBLT -> new BitBLT();
+            case WMFConstants.WMF_RECORD_DIBBITBLT -> new DIBBitBLT();
+            case WMFConstants.WMF_RECORD_DIBSTRETCHBLT -> new DIBStretchBLT();
+            case WMFConstants.WMF_RECORD_SETDIBTODEV -> new SetDIBToDev();
+            case WMFConstants.WMF_RECORD_STRETCHBLT -> new StretchBLT();
+            case WMFConstants.WMF_RECORD_STRETCHDIB -> new StretchDIB();
+            case WMFConstants.WMF_RECORD_EOF -> new EOF();
+            case WMFConstants.WMF_RECORD_ARC -> new Arc();
+            case WMFConstants.WMF_RECORD_CHORD -> new Chord();
+            case WMFConstants.WMF_RECORD_ELLIPSE -> new Ellipse();
+            case WMFConstants.WMF_RECORD_EXTFLOODFILL -> new ExtFloodFill();
+            case WMFConstants.WMF_RECORD_EXTTEXTOUT -> new ExtTextOut();
+            case WMFConstants.WMF_RECORD_FILLREGION -> new FillRegion();
+            case WMFConstants.WMF_RECORD_FLOODFILL -> new FloodFill();
+            case WMFConstants.WMF_RECORD_FRAMEREGION -> new FrameRegion();
+            case WMFConstants.WMF_RECORD_INVERTREGION -> new InvertRegion();
+            case WMFConstants.WMF_RECORD_LINETO -> new LineTo();
+            case WMFConstants.WMF_RECORD_PAINTREGION -> new PaintRegion();
+            case WMFConstants.WMF_RECORD_PATBLT -> new PatBLT();
+            case WMFConstants.WMF_RECORD_PIE -> new Pie();
+            case WMFConstants.WMF_RECORD_POLYLINE -> new PolyLine();
+            case WMFConstants.WMF_RECORD_POLYGON -> new Polygon();
+            case WMFConstants.WMF_RECORD_POLYPOLYGON -> new PolyPolygon();
+            case WMFConstants.WMF_RECORD_RECTANGLE -> new Rectangle();
+            case WMFConstants.WMF_RECORD_ROUNDRECT -> new RoundRect();
+            case WMFConstants.WMF_RECORD_SETPIXEL -> new SetPixel();
+            case WMFConstants.WMF_RECORD_TEXTOUT -> new TextOut();
+            case WMFConstants.WMF_RECORD_CREATEBRUSHINDIRECT -> new CreateBrushIndirect();
+            case WMFConstants.WMF_RECORD_CREATEFONTINDIRECT -> new CreateFontIndirect();
+            case WMFConstants.WMF_RECORD_CREATEPALETTE -> new CreatePalette();
+            case WMFConstants.WMF_RECORD_CREATEPATTERNBRUSH -> new CreatePatternBrush();
+            case WMFConstants.WMF_RECORD_CREATEPENINDIRECT -> new CreatePenIndirect();
+            case WMFConstants.WMF_RECORD_CREATEREGION -> new CreateRegion();
+            case WMFConstants.WMF_RECORD_DELETEOBJECT -> new DeleteObject();
+            case WMFConstants.WMF_RECORD_DIBCREATEPATTERNBRUSH -> new DIBCreatePatternBrush();
+            case WMFConstants.WMF_RECORD_SELECTCLIPREGION -> new SelectClipRegion();
+            case WMFConstants.WMF_RECORD_SELECTOBJECT -> new SelectObject();
+            case WMFConstants.WMF_RECORD_SELECTPALETTE -> new SelectPalette();
+            case WMFConstants.WMF_RECORD_ANIMATEPALETTE -> new AnimatePalette();
+            case WMFConstants.WMF_RECORD_EXCLUDECLIPRECT -> new ExcludeClipRect();
+            case WMFConstants.WMF_RECORD_INTERSECTCLIPRECT -> new IntersectClipRect();
+            case WMFConstants.WMF_RECORD_MOVETO -> new MoveTo();
+            case WMFConstants.WMF_RECORD_OFFSETCLIPRGN -> new OffsetClipRgn();
+            case WMFConstants.WMF_RECORD_OFFSETVIEWPORTORG -> new OffsetViewportOrg();
+            case WMFConstants.WMF_RECORD_OFFSETWINDOWORG -> new OffsetWindowOrg();
+            case WMFConstants.WMF_RECORD_REALIZEPALETTE -> new RealizePalette();
+            case WMFConstants.WMF_RECORD_RESIZEPALETTE -> new ResizePalette();
+            case WMFConstants.WMF_RECORD_RESTOREDC -> new RestoreDC();
+            case WMFConstants.WMF_RECORD_SAVEDC -> new SaveDC();
+            case WMFConstants.WMF_RECORD_SCALEVIEWPORTEXT -> new ScaleViewportExt();
+            case WMFConstants.WMF_RECORD_SCALEWINDOWEXT -> new ScaleWindowExt();
+            case WMFConstants.WMF_RECORD_SETBKCOLOR -> new SetBKColor();
+            case WMFConstants.WMF_RECORD_SETBKMODE -> new SetBKMode();
+            case WMFConstants.WMF_RECORD_SETLAYOUT -> new SetLayout();
+            case WMFConstants.WMF_RECORD_SETMAPMODE -> new SetMapMode();
+            case WMFConstants.WMF_RECORD_SETMAPPERFLAGS -> new SetMapperFlags();
+            case WMFConstants.WMF_RECORD_SETPALENTRIES -> new SetPalEntries();
+            case WMFConstants.WMF_RECORD_SETPOLYFILLMODE -> new SetPolyFillMode();
+            case WMFConstants.WMF_RECORD_SETRELABS -> new SetRelAbs();
+            case WMFConstants.WMF_RECORD_SETROP2 -> new SetROP2();
+            case WMFConstants.WMF_RECORD_SETSTRETCHBLTMODE -> new SetStretchBLTMode();
+            case WMFConstants.WMF_RECORD_SETTEXTALIGN -> new SetTextAlign();
+            case WMFConstants.WMF_RECORD_SETTEXTCHAREXTRA -> new SetTextCharExtra();
+            case WMFConstants.WMF_RECORD_SETTEXTCOLOR -> new SetTextColor();
+            case WMFConstants.WMF_RECORD_SETTEXTJUSTIFICATION -> new SetTextJustification();
+            case WMFConstants.WMF_RECORD_SETVIEWPORTEXT -> new SetViewportExt();
+            case WMFConstants.WMF_RECORD_SETVIEWPORTORG -> new SetViewportOrg();
+            case WMFConstants.WMF_RECORD_SETWINDOWEXT -> new SetWindowExt();
+            case WMFConstants.WMF_RECORD_SETWINDOWORG -> new SetWindowOrg();
+            case WMFConstants.WMF_RECORD_ESCAPE -> new Escape();
+            default -> new UnknownRecord(function);
+        };
     }
 }

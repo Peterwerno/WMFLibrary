@@ -27,9 +27,11 @@
 package com.werno.wmflib;
 
 import java.awt.Color;
+import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.charset.Charset;
 
 /**
  * This class contains certain definitions and generically used functions
@@ -38,6 +40,12 @@ import java.io.OutputStream;
  * @author Peter Werno
  */
 public class WMFConstants {
+    /**
+     * The character set of texts in WMF files (ANSI). Must not depend on the
+     * platform, as Java uses UTF-8 as default nowadays.
+     */
+    public static final Charset ANSI = Charset.forName("windows-1252");
+
     public static final short WMF_RECORD_EOF = 0x0000;
     public static final short WMF_RECORD_REALIZEPALETTE = 0x0035;
     public static final short WMF_RECORD_SETPALENTRIES = 0x0037;
@@ -179,10 +187,54 @@ public class WMFConstants {
      * @throws IOException
      */
     public static short readLittleEndianShort(InputStream in) throws IOException {
-        int lowByte = in.read();
-        int highByte = in.read();
+        int lowByte = readByte(in);
+        int highByte = readByte(in);
 
-        return (short)(((highByte << 8) & 0x0000FF00) | (lowByte & 0x000000FF));
+        return (short)((highByte << 8) | lowByte);
+    }
+
+    /**
+     * Reads an unsigned 16 bit value, e.g. a length or a count
+     *
+     * @param in (InputStream) the stream to read from
+     * @return the value, 0 to 65535 (int)
+     * @throws IOException
+     */
+    public static int readLittleEndianUnsignedShort(InputStream in) throws IOException {
+        return readLittleEndianShort(in) & 0x0000FFFF;
+    }
+
+    /**
+     * Reads a single byte
+     *
+     * @param in (InputStream) the stream to read from
+     * @return the value, 0 to 255 (int)
+     * @throws EOFException if the stream has ended
+     * @throws IOException
+     */
+    public static int readByte(InputStream in) throws IOException {
+        int value = in.read();
+        if(value < 0) throw new EOFException("Unexpected end of WMF data");
+
+        return value;
+    }
+
+    /**
+     * Reads exactly the given number of bytes
+     *
+     * @param in (InputStream) the stream to read from
+     * @param length (int) the number of bytes
+     * @return the data (byte[])
+     * @throws EOFException if the stream ends too early
+     * @throws IOException
+     */
+    public static byte[] readBytes(InputStream in, int length) throws IOException {
+        if(length < 0) throw new IOException("Invalid length in WMF data: " + length);
+
+        byte[] data = in.readNBytes(length);
+        if(data.length < length) throw new EOFException("Unexpected end of WMF data");
+
+        return data;
     }
 
     /**
@@ -193,12 +245,10 @@ public class WMFConstants {
      * @throws IOException
      */
     public static int readLittleEndianInt(InputStream in) throws IOException {
-        int byte1 = in.read();
-        int byte2 = in.read();
-        int byte3 = in.read();
-        int byte4 = in.read();
+        int low = readLittleEndianUnsignedShort(in);
+        int high = readLittleEndianUnsignedShort(in);
 
-        return ((byte4 << 24) & 0xFF000000) | ((byte3 << 16) & 0x00FF0000) | ((byte2 << 8) & 0x0000FF00) | (byte1 & 0x000000FF);
+        return (high << 16) | low;
     }
 
     /**
@@ -209,10 +259,10 @@ public class WMFConstants {
      * @throws IOException
      */
     public static Color readLittleEndianColorRef(InputStream in) throws IOException {
-        int r = in.read();
-        int g = in.read();
-        int b = in.read();
-        in.read();
+        int r = readByte(in);
+        int g = readByte(in);
+        int b = readByte(in);
+        readByte(in);
 
         return new Color(r, g, b);
     }
@@ -225,10 +275,10 @@ public class WMFConstants {
      * @throws IOException
      */
     public static Color readLittleEndianColorRGBQuad(InputStream in) throws IOException {
-        int b = in.read();
-        int g = in.read();
-        int r = in.read();
-        in.read();
+        int b = readByte(in);
+        int g = readByte(in);
+        int r = readByte(in);
+        readByte(in);
 
         return new Color(r, g, b);
     }
@@ -255,10 +305,7 @@ public class WMFConstants {
      * @throws IOException
      */
     public static void readLittleEndian(InputStream in, byte[] buffer, int length) throws IOException {
-        int rd = in.read(buffer);
-
-        while(rd < length) {
-            rd += in.read(buffer, rd, length-rd);
-        }
+        if(in.readNBytes(buffer, 0, length) < length)
+            throw new EOFException("Unexpected end of WMF data");
     }
 }

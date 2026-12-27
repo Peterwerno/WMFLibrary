@@ -256,7 +256,7 @@ public class LogColorSpaceW implements RecordObject {
         this.gammaGreen = WMFConstants.readLittleEndianInt(in);
         this.gammaBlue = WMFConstants.readLittleEndianInt(in);
 
-        int fnLen = size - 34;
+        int fnLen = (size - 68) / 2;
         if(fnLen > 0) {
             char[] content = new char[fnLen];
             for(int i=0; i<fnLen; i++)

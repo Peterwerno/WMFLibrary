@@ -225,7 +225,7 @@ public class LogColorSpace implements RecordObject {
         WMFConstants.writeLittleEndian(out, this.gammaBlue);
         
         if((fileName != null) && !fileName.equals("")) {
-            byte[] content = this.fileName.getBytes();
+            byte[] content = this.fileName.getBytes(WMFConstants.ANSI);
 
             out.write(content);
             if((content.length % 2) == 1) out.write(0);
@@ -254,13 +254,11 @@ public class LogColorSpace implements RecordObject {
         this.gammaGreen = WMFConstants.readLittleEndianInt(in);
         this.gammaBlue = WMFConstants.readLittleEndianInt(in);
 
-        int fnLen = size - 34;
+        int fnLen = size - 68;
         if(fnLen > 0) {
-            byte[] content = new byte[fnLen];
-            for(int i=0; i<fnLen; i++)
-                content[i] = (byte)in.read();
+            byte[] content = WMFConstants.readBytes(in, fnLen);
 
-            this.fileName = new String(content);
+            this.fileName = new String(content, WMFConstants.ANSI);
         }
         else
             this.fileName = "";
@@ -274,7 +272,7 @@ public class LogColorSpace implements RecordObject {
     @Override
     public int getSize() {
         int fnLen = 0;
-        if(this.fileName != null) fnLen = this.fileName.getBytes().length;
+        if(this.fileName != null) fnLen = this.fileName.getBytes(WMFConstants.ANSI).length;
 
         return 34 + (fnLen+1) / 2;
     }

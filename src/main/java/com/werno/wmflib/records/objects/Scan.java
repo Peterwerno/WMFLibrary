@@ -182,7 +182,8 @@ public class Scan implements RecordObject {
      */
     @Override
     public void read(InputStream in) throws IOException {
-        short count = WMFConstants.readLittleEndianShort(in);
+        // The count is the number of coordinates, so two per left/right pair
+        int count = WMFConstants.readLittleEndianUnsignedShort(in) / 2;
         this.top = WMFConstants.readLittleEndianShort(in);
         this.bottom = WMFConstants.readLittleEndianShort(in);
 

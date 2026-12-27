@@ -182,8 +182,8 @@ public class FrameRegion extends ShapeRecord implements Record {
         // size and type already read
         this.region = WMFConstants.readLittleEndianShort(in);
         this.brush = WMFConstants.readLittleEndianShort(in);
-        this.width = WMFConstants.readLittleEndianShort(in);
         this.height = WMFConstants.readLittleEndianShort(in);
+        this.width = WMFConstants.readLittleEndianShort(in);
     }
 
     /**

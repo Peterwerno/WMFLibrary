@@ -31,6 +31,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.StringTokenizer;
 import java.util.zip.GZIPInputStream;
 import org.xml.sax.Attributes;
@@ -39,6 +43,7 @@ import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.parsers.SAXParserFactory;
 import org.xml.sax.SAXException;
 import org.xml.sax.XMLReader;
+import org.xml.sax.helpers.AttributesImpl;
 import org.xml.sax.helpers.DefaultHandler;
 
 import com.werno.wmflib.records.*;
@@ -53,6 +58,8 @@ import com.werno.wmflib.records.objects.PointS;
  * @author Peter Werno
  */
 public class SVG2WMF extends DefaultHandler {
+    private static final System.Logger LOG = System.getLogger(SVG2WMF.class.getName());
+
     /** The target file container */
     private WMFContainer wmf;
     int multiplier = 1;
@@ -120,9 +127,7 @@ public class SVG2WMF extends DefaultHandler {
          */
         @Override
         public int hashCode() {
-            int retVal = (this.color.getRGB()) << 8 + (strokeWidth & 0x000000FF);
-
-            return retVal;
+            return Objects.hash(this.color, this.strokeWidth);
         }
 
         /**
@@ -136,7 +141,7 @@ public class SVG2WMF extends DefaultHandler {
             if((oth != null) && (oth instanceof StoredObject)) {
                 StoredObject sp = (StoredObject)oth;
 
-                if(sp.getColor().equals(this.color) && (sp.getStrokeWidth() == this.strokeWidth))
+                if(Objects.equals(sp.getColor(), this.color) && (sp.getStrokeWidth() == this.strokeWidth))
                     return true;
             }
 
@@ -264,6 +269,19 @@ public class SVG2WMF extends DefaultHandler {
      * A container to parse the style attribute
      */
     public static class Style {
+        /** The properties that may also be given as single attributes */
+        private static final Set<String> PROPERTIES = Set.of("fill", "stroke", "stroke-width", "stroke-opacity",
+                "font-family", "font-size", "font-weight", "visibility", "shape-rendering", "pointer-events");
+
+        /** The basic color names */
+        private static final Map<String, Integer> COLOR_NAMES = Map.ofEntries(
+                Map.entry("black", 0x000000), Map.entry("silver", 0xC0C0C0), Map.entry("gray", 0x808080),
+                Map.entry("white", 0xFFFFFF), Map.entry("maroon", 0x800000), Map.entry("red", 0xFF0000),
+                Map.entry("purple", 0x800080), Map.entry("fuchsia", 0xFF00FF), Map.entry("green", 0x008000),
+                Map.entry("lime", 0x00FF00), Map.entry("olive", 0x808000), Map.entry("yellow", 0xFFFF00),
+                Map.entry("navy", 0x000080), Map.entry("blue", 0x0000FF), Map.entry("teal", 0x008080),
+                Map.entry("aqua", 0x00FFFF), Map.entry("orange", 0xFFA500));
+
         /** Various properties */
         Color fillColor;
         Color color;
@@ -287,6 +305,25 @@ public class SVG2WMF extends DefaultHandler {
          */
         public Style(String style) {
             parseStyle(style);
+        }
+
+        /**
+         * Creates a new style object for an element, starting with the SVG
+         * defaults (black fill, no stroke). The style attribute has precedence
+         * over single attributes like fill="...".
+         *
+         * @param attrs (Attributes) the attributes of the element
+         */
+        public Style(Attributes attrs) {
+            this.fillColor = Color.BLACK;
+            this.strokeWidth = 1;
+
+            for(int i=0; i<attrs.getLength(); i++) {
+                if(PROPERTIES.contains(attrs.getLocalName(i)))
+                    setProperty(attrs.getLocalName(i), attrs.getValue(i).trim());
+            }
+
+            parseStyle(attrs.getValue("style"));
         }
 
         /**
@@ -395,24 +432,21 @@ public class SVG2WMF extends DefaultHandler {
          * @return the color (Color)
          */
         public static Color makeColor(String colorString) {
-            Color retVal = null;
+            if("none".equals(colorString)) return null;
 
-            if(colorString.startsWith("#")) {
-                String r = colorString.substring(1, 3);
-                String g = colorString.substring(3, 5);
-                String b = colorString.substring(5, 7);
+            // Short form: #rgb is the same as #rrggbb
+            if(colorString.matches("#[0-9a-fA-F]{3}"))
+                colorString = colorString.replaceAll("[0-9a-fA-F]", "$0$0");
+            if(colorString.matches("#[0-9a-fA-F]{6}"))
+                return new Color(Integer.parseInt(colorString.substring(1), 16));
 
-                retVal = new Color(Integer.parseInt(r, 16),
-                                   Integer.parseInt(g, 16),
-                                   Integer.parseInt(b, 16));
-            }
-            else if("none".equals(colorString))
+            Integer rgb = COLOR_NAMES.get(colorString.toLowerCase(Locale.ROOT));
+            if(rgb == null) {
+                LOG.log(System.Logger.Level.WARNING, "Unsupported color: {0}", colorString);
                 return null;
-            else {
-
             }
 
-            return retVal;
+            return new Color(rgb);
         }
 
         /**
@@ -421,6 +455,9 @@ public class SVG2WMF extends DefaultHandler {
          * @param style (String) the style string
          */
         public void parseStyle(String style) {
+            // The style attribute is optional
+            if(style == null) return;
+
             StringTokenizer styleSt = new StringTokenizer(style, ";");
 
             while(styleSt.hasMoreElements()) {
@@ -428,42 +465,70 @@ public class SVG2WMF extends DefaultHandler {
 
                 StringTokenizer currStyleSt = new StringTokenizer(currStyle, ":");
 
-                String name = currStyleSt.nextToken();
-                String value = currStyleSt.nextToken();
+                if(currStyleSt.countTokens() < 2) continue;
 
-                if("fill".equals(name))
-                    this.fillColor = makeColor(value);
-                else if("stroke".equals(name))
-                    this.color = makeColor(value);
-                else if("stroke-width".equals(name))
-                    this.strokeWidth = Integer.parseInt(value);
-                else if("font-family".equals(name))
-                    this.fontFamily = value;
-                else if("font-size".equals(name))
-                    this.fontSize = Integer.parseInt(value);
-                else if("font-weight".equals(name)) {
-                    if("bold".equals(value))
-                        this.bold = true;
-                    else
-                        System.out.println("Ignored style: " + name + "=" + value);
-                }
-                else if("visibility".equals(name))
-                    this.hidden = "hidden".equals(value);
-                else if("stroke-opacity".equals(name)) {
-                    try {
-                        double dblVal = Double.parseDouble(value);
-                        if(dblVal <= 0.0) this.hidden = true;
-                    }
-                    catch (Exception e) {}
-                }
-                else if("shape-rendering".equals(name))
-                    this.shapeRendering = value;
-                else if("pointer-events".equals(name))
-                    this.pointerEvents = value;
-                else
-                    System.out.println("Ignored style: " + name + "=" + value);
+                String name = currStyleSt.nextToken().trim();
+                String value = currStyleSt.nextToken().trim();
+
+                setProperty(name, value);
             }
         }
+
+        /**
+         * Sets a single property
+         *
+         * @param name (String) the name
+         * @param value (String) the value
+         */
+        private void setProperty(String name, String value) {
+            if("fill".equals(name))
+                this.fillColor = makeColor(value);
+            else if("stroke".equals(name))
+                this.color = makeColor(value);
+            else if("stroke-width".equals(name))
+                // Thin lines must not disappear by rounding
+                this.strokeWidth = value.matches("0*\\.?0*(px)?") ? 0 : Math.max(1, parseNumber(value));
+            else if("font-family".equals(name))
+                this.fontFamily = value;
+            else if("font-size".equals(name))
+                this.fontSize = parseNumber(value);
+            else if("font-weight".equals(name)) {
+                if("bold".equals(value))
+                    this.bold = true;
+                else
+                    LOG.log(System.Logger.Level.DEBUG, "Ignored style: {0}={1}", name, value);
+            }
+            else if("visibility".equals(name))
+                this.hidden = "hidden".equals(value);
+            else if("stroke-opacity".equals(name)) {
+                try {
+                    double dblVal = Double.parseDouble(value);
+                    if(dblVal <= 0.0) this.hidden = true;
+                }
+                catch (Exception e) {}
+            }
+            else if("shape-rendering".equals(name))
+                this.shapeRendering = value;
+            else if("pointer-events".equals(name))
+                this.pointerEvents = value;
+            else
+                LOG.log(System.Logger.Level.DEBUG, "Ignored style: {0}={1}", name, value);
+        }
+    }
+
+    /**
+     * Parses a coordinate or size. As WMF only knows integers, it is rounded.
+     *
+     * @param value (String) the value, null (missing attribute) means 0
+     * @return the number (int)
+     */
+    static int parseNumber(String value) {
+        if(value == null) return 0;
+
+        String number = value.trim();
+        if(number.endsWith("px")) number = number.substring(0, number.length() - 2);
+
+        return (int)Math.round(Double.parseDouble(number));
     }
 
     /**
@@ -500,7 +565,10 @@ public class SVG2WMF extends DefaultHandler {
         }
         else {
             pens.add(so);
-            wmf.addRecord(new CreatePenIndirect(Pen.PENSTYLE_SOLID, (short)so.getStrokeWidth(), so.getColor()));
+            if(so.getColor() == null)
+                wmf.addRecord(new CreatePenIndirect(Pen.PENSTYLE_NULL, (short)0, Color.BLACK));
+            else
+                wmf.addRecord(new CreatePenIndirect(Pen.PENSTYLE_SOLID, (short)so.getStrokeWidth(), so.getColor()));
             objID = this.objNum++;
         }
         wmf.addRecord(new SelectObject((short)objID));
@@ -517,8 +585,8 @@ public class SVG2WMF extends DefaultHandler {
         int objID = 0;
 
         if(this.fills.contains(sf)) {
-            for(int i=0; i<pens.size(); i++) {
-                StoredObject sp = pens.get(i);
+            for(int i=0; i<fills.size(); i++) {
+                StoredObject sp = fills.get(i);
                 if(sp.equals(sf)) {
                     objID = sp.getPosition();
                     break;
@@ -527,7 +595,10 @@ public class SVG2WMF extends DefaultHandler {
         }
         else {
             fills.add(sf);
-            wmf.addRecord(new CreateBrushIndirect(CreateBrushIndirect.BRUSHSTYLE_SOLID, style.fillColor, CreateBrushIndirect.HATCHSTYLE_HORIZONTAL));
+            if(style.fillColor == null)
+                wmf.addRecord(new CreateBrushIndirect(CreateBrushIndirect.BRUSHSTYLE_NULL, Color.BLACK, CreateBrushIndirect.HATCHSTYLE_HORIZONTAL));
+            else
+                wmf.addRecord(new CreateBrushIndirect(CreateBrushIndirect.BRUSHSTYLE_SOLID, style.fillColor, CreateBrushIndirect.HATCHSTYLE_HORIZONTAL));
             objID = this.objNum++;
         }
         wmf.addRecord(new SelectObject((short)objID));
@@ -582,32 +653,35 @@ public class SVG2WMF extends DefaultHandler {
     public void startElement(String uri, String localName, String qName, Attributes attrs) throws SAXException {
         if("svg".equals(localName)) {
             String size = attrs.getValue("viewBox");
-            StringTokenizer sizeSt = new StringTokenizer(size, " ");
-            int x1 = Integer.parseInt(sizeSt.nextToken());
-            int y1 = Integer.parseInt(sizeSt.nextToken());
-            int x2 = Integer.parseInt(sizeSt.nextToken());
-            int y2 = Integer.parseInt(sizeSt.nextToken());
-            int twips = 1440;
-            int mult = twips / 72;
+            if(size == null) throw new SAXException("The svg element has no viewBox");
 
-            this.multiplier = 1;
+            StringTokenizer sizeSt = new StringTokenizer(size, " ,");
+            if(sizeSt.countTokens() != 4) throw new SAXException("Invalid viewBox: " + size);
+            int x = parseNumber(sizeSt.nextToken());
+            int y = parseNumber(sizeSt.nextToken());
+            int width = parseNumber(sizeSt.nextToken());
+            int height = parseNumber(sizeSt.nextToken());
 
-            if((x2 * mult * multiplier > 32767) || (y2 * mult * multiplier > 32767)) {
-                System.out.println("Need to recalc twipse");
-                throw new NullPointerException("TWIPS too big");
-            }
+            // All coordinates have to fit in 16 bits
+            if((x < Short.MIN_VALUE) || (y < Short.MIN_VALUE) || (width <= 0) || (height <= 0) ||
+               ((long)x + width > Short.MAX_VALUE) || ((long)y + height > Short.MAX_VALUE))
+                throw new SAXException("The viewBox does not fit in a WMF file: " + size);
 
-
-            wmf.addRecord(new Placeable((short)0, (short)0, (short)(x2 * mult * multiplier), (short)(y2 * mult * multiplier), (short)twips));
+            // One SVG unit is one point (1/72 inch). The window has the size of the
+            // viewBox, so that the drawing fills the whole image.
+            wmf.addRecord(new Placeable((short)x, (short)y, (short)(x+width), (short)(y+height), (short)72));
             wmf.addRecord(new Header(wmf));
+            wmf.addRecord(new SetMapMode(SetMapMode.MAPMODE_ANISOTROPIC));
+            wmf.addRecord(new SetWindowOrg((short)x, (short)y));
+            wmf.addRecord(new SetWindowExt((short)width, (short)height));
             wmf.addRecord(new SetBKMode(SetBKMode.BKMODE_TRANSPARENT));
         }
         else if("rect".equals(localName)) {
-            int x = Integer.parseInt(attrs.getValue("x")) * this.multiplier;
-            int y = Integer.parseInt(attrs.getValue("y")) * this.multiplier;
-            int width = Integer.parseInt(attrs.getValue("width")) * this.multiplier;
-            int height = Integer.parseInt(attrs.getValue("height")) * this.multiplier;
-            Style style = new Style(attrs.getValue("style"));
+            int x = parseNumber(attrs.getValue("x")) * this.multiplier;
+            int y = parseNumber(attrs.getValue("y")) * this.multiplier;
+            int width = parseNumber(attrs.getValue("width")) * this.multiplier;
+            int height = parseNumber(attrs.getValue("height")) * this.multiplier;
+            Style style = new Style(attrs);
 
             if(!style.isHidden()) {
                 selectPen(style);
@@ -626,43 +700,53 @@ public class SVG2WMF extends DefaultHandler {
             }
         }
         else if("circle".equals(localName)) {
-            int cx = Integer.parseInt(attrs.getValue("cx")) * this.multiplier;
-            int cy = Integer.parseInt(attrs.getValue("cy")) * this.multiplier;
-            int r = Integer.parseInt(attrs.getValue("r")) * this.multiplier;
+            int cx = parseNumber(attrs.getValue("cx")) * this.multiplier;
+            int cy = parseNumber(attrs.getValue("cy")) * this.multiplier;
+            int r = parseNumber(attrs.getValue("r")) * this.multiplier;
 
-            wmf.addRecord(new Ellipse((short)(cx-r), (short)(cy-r), (short)(cx+r), (short)(cy+r)));
+            Style style = new Style(attrs);
+
+            if(!style.isHidden()) {
+                selectPen(style);
+                selectFill(style);
+                wmf.addRecord(new Ellipse((short)(cx-r), (short)(cy-r), (short)(cx+r), (short)(cy+r)));
+            }
         }
         else if("ellipse".equals(localName)) {
-            int cx = Integer.parseInt(attrs.getValue("cx")) * this.multiplier;
-            int cy = Integer.parseInt(attrs.getValue("cy")) * this.multiplier;
-            int rx = Integer.parseInt(attrs.getValue("rx")) * this.multiplier;
-            int ry = Integer.parseInt(attrs.getValue("ry")) * this.multiplier;
+            int cx = parseNumber(attrs.getValue("cx")) * this.multiplier;
+            int cy = parseNumber(attrs.getValue("cy")) * this.multiplier;
+            int rx = parseNumber(attrs.getValue("rx")) * this.multiplier;
+            int ry = parseNumber(attrs.getValue("ry")) * this.multiplier;
 
-            wmf.addRecord(new Ellipse((short)(cx-rx), (short)(cy-ry), (short)(cx+rx), (short)(cy+ry)));
+            Style style = new Style(attrs);
+
+            if(!style.isHidden()) {
+                selectPen(style);
+                selectFill(style);
+                wmf.addRecord(new Ellipse((short)(cx-rx), (short)(cy-ry), (short)(cx+rx), (short)(cy+ry)));
+            }
         }
         else if("line".equals(localName)) {
-            int x1 = Integer.parseInt(attrs.getValue("x1")) * this.multiplier;
-            int y1 = Integer.parseInt(attrs.getValue("y1")) * this.multiplier;
-            int x2 = Integer.parseInt(attrs.getValue("x2")) * this.multiplier;
-            int y2 = Integer.parseInt(attrs.getValue("y2")) * this.multiplier;
-            Style style = new Style(attrs.getValue("style"));
+            int x1 = parseNumber(attrs.getValue("x1")) * this.multiplier;
+            int y1 = parseNumber(attrs.getValue("y1")) * this.multiplier;
+            int x2 = parseNumber(attrs.getValue("x2")) * this.multiplier;
+            int y2 = parseNumber(attrs.getValue("y2")) * this.multiplier;
+            Style style = new Style(attrs);
 
             if((style.color != null) && (style.strokeWidth > 0)) {
-                StoredObject so = new StoredObject(style.color, style.strokeWidth, this.objNum);
-
                 selectPen(style);
                 wmf.addRecord(new MoveTo((short)x1, (short)y1));
                 wmf.addRecord(new LineTo((short)x2, (short)y2));
             }
         }
         else if("polyline".equals(localName)) {
-            Style style = new Style(attrs.getValue("style"));
+            Style style = new Style(attrs);
             StringTokenizer pointsSt = new StringTokenizer(attrs.getValue("points"));
             PointS[] points = new PointS[pointsSt.countTokens()];
             for(int i=0; i<points.length; i++) {
                 StringTokenizer ptEntry = new StringTokenizer(pointsSt.nextToken(), ",");
-                short x = Short.parseShort(ptEntry.nextToken());
-                short y = Short.parseShort(ptEntry.nextToken());
+                short x = (short)parseNumber(ptEntry.nextToken());
+                short y = (short)parseNumber(ptEntry.nextToken());
 
                 points[i] = new PointS(x, y);
             }
@@ -672,13 +756,13 @@ public class SVG2WMF extends DefaultHandler {
             wmf.addRecord(new PolyLine(points));
         }
         else if("polygon".equals(localName)) {
-            Style style = new Style(attrs.getValue("style"));
+            Style style = new Style(attrs);
             StringTokenizer pointsSt = new StringTokenizer(attrs.getValue("points"));
             PointS[] points = new PointS[pointsSt.countTokens()];
             for(int i=0; i<points.length; i++) {
                 StringTokenizer ptEntry = new StringTokenizer(pointsSt.nextToken(), ",");
-                short x = Short.parseShort(ptEntry.nextToken());
-                short y = Short.parseShort(ptEntry.nextToken());
+                short x = (short)parseNumber(ptEntry.nextToken());
+                short y = (short)parseNumber(ptEntry.nextToken());
 
                 points[i] = new PointS(x, y);
             }
@@ -689,14 +773,12 @@ public class SVG2WMF extends DefaultHandler {
             wmf.addRecord(new Polygon(points));
         }
         else if("text".equals(localName)) {
-            this.textAttrs = attrs;
+            // The parser reuses the attributes object, so a copy is needed
+            this.textAttrs = new AttributesImpl(attrs);
             this.cData = new StringBuilder("");
         }
         else {
-            System.out.println("LocalName: " + localName);
-            for(int i=0; i<attrs.getLength(); i++) {
-                System.out.println("  " + attrs.getLocalName(i) + "=" + attrs.getValue(i));
-            }
+            LOG.log(System.Logger.Level.DEBUG, "Ignored element: {0}", localName);
         }
     }
 
@@ -713,10 +795,10 @@ public class SVG2WMF extends DefaultHandler {
     @Override
     public void endElement(String uri, String localName, String qName) throws SAXException {
         if("text".equals(localName)) {
-            Style fontStyle = new Style(this.textAttrs.getValue("style"));
+            Style fontStyle = new Style(this.textAttrs);
             if(!fontStyle.hidden) {
-                short x = (short)(Short.parseShort(this.textAttrs.getValue("x")) - fontStyle.fontSize / 3);
-                short y = (short)(Short.parseShort(this.textAttrs.getValue("y")) - fontStyle.fontSize);
+                short x = (short)((short)parseNumber(this.textAttrs.getValue("x")) - fontStyle.fontSize / 3);
+                short y = (short)((short)parseNumber(this.textAttrs.getValue("y")) - fontStyle.fontSize);
                 this.selectFont(fontStyle);
                 wmf.addRecord(new TextOut(x, y, this.cData.toString()));
             }

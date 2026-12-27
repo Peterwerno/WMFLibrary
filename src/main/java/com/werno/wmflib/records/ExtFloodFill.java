@@ -186,7 +186,7 @@ public class ExtFloodFill extends ShapeRecord implements Record {
         WMFConstants.writeLittleEndian(out, WMFConstants.WMF_RECORD_EXTFLOODFILL);
         WMFConstants.writeLittleEndian(out, mode);
         // Color in r-g-b-zero format
-        WMFConstants.writeColorRef(null, color);
+        WMFConstants.writeColorRef(out, color);
         // Position
         WMFConstants.writeLittleEndian(out, y);
         WMFConstants.writeLittleEndian(out, x);

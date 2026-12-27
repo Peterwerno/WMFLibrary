@@ -85,7 +85,7 @@ public class StretchDIB extends ShapeRecord implements Record {
      * @param destHeight
      * @param dib
      */
-    public StretchDIB(int rasterOperaton, short colorUsage, short xSrc, short ySrc, short srcWidth, short srcHeight, short xDest, short yDest, short destWidth, short destHeight, DIBitmap dib) {
+    public StretchDIB(int rasterOperation, short colorUsage, short xSrc, short ySrc, short srcWidth, short srcHeight, short xDest, short yDest, short destWidth, short destHeight, DIBitmap dib) {
         this.rasterOperation = rasterOperation;
         this.colorUsage = colorUsage;
         this.xSrc = xSrc;

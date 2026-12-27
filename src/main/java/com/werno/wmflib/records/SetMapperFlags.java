@@ -98,7 +98,7 @@ public class SetMapperFlags extends ShapeRecord implements Record {
         int size = this.getSize();
 
         WMFConstants.writeLittleEndian(out, size);
-        WMFConstants.writeLittleEndian(out, WMFConstants.WMF_RECORD_SETMAPMODE);
+        WMFConstants.writeLittleEndian(out, WMFConstants.WMF_RECORD_SETMAPPERFLAGS);
 
         WMFConstants.writeLittleEndian(out, this.mapperValues);
     }

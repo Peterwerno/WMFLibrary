@@ -119,7 +119,7 @@ public class SetPolyFillMode extends ShapeRecord implements Record {
         // Size and type have already been read
 
         this.fillMode = WMFConstants.readLittleEndianShort(in);
-        WMFConstants.readLittleEndianShort(in);
+        // The reserved word is optional, so it is not read
     }
 
     /**

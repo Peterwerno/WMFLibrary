@@ -263,16 +263,12 @@ public class Bitmap16 implements RecordObject {
         this.width = WMFConstants.readLittleEndianShort(in);
         this.height = WMFConstants.readLittleEndianShort(in);
         this.widthBytes = WMFConstants.readLittleEndianShort(in);
-        this.planes = in.read();
-        this.bitsPixel = in.read();
+        this.planes = WMFConstants.readByte(in);
+        this.bitsPixel = WMFConstants.readByte(in);
 
         int contLen = (((width * bitsPixel + 15) >> 4) << 1) * height;
 
-        this.content = new byte[contLen];
-
-        for(int i=0; i<contLen; i++) {
-            content[i] = (byte)in.read();
-        }
+        this.content = WMFConstants.readBytes(in, contLen);
 
         if((contLen % 2) == 1) in.read();
     }

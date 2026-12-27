@@ -27,7 +27,6 @@
 package com.werno.wmflib.records;
 
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -283,18 +282,7 @@ public class BitBLT extends ShapeRecord implements Record {
         // Therefore, read everything into a byte array, determine size,
         // and then read the correct stuff
 
-        ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        int b = in.read();
-        while(b >= 0) {
-            baos.write(b);
-            int avail = in.available();
-            byte[] buffer = new byte[avail];
-            int rd = in.read(buffer);
-            baos.write(buffer, 0, rd);
-            b = in.read();
-        }
-
-        byte[] buffer = baos.toByteArray();
+        byte[] buffer = in.readAllBytes();
         in = new ByteArrayInputStream(buffer);
         if(buffer.length > 18) {
             // In this case, there is a bitmap

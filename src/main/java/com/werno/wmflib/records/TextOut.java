@@ -26,7 +26,6 @@
 
 package com.werno.wmflib.records;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -140,7 +139,7 @@ public class TextOut extends ShapeRecord implements Record {
     @Override
     public void write(OutputStream out) throws IOException {
         int size = this.getSize();
-        byte[] content = this.text.getBytes();
+        byte[] content = this.text.getBytes(WMFConstants.ANSI);
         short stringLength = (short)content.length;
 
         WMFConstants.writeLittleEndian(out, size);
@@ -161,14 +160,9 @@ public class TextOut extends ShapeRecord implements Record {
     @Override
     public void read(InputStream in) throws IOException {
         // size and type have already been read
-        short strLen = WMFConstants.readLittleEndianShort(in);
-        ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        for(int i=0; i<strLen; i++)
-            baos.write(in.read());
-
+        int strLen = WMFConstants.readLittleEndianUnsignedShort(in);
+        this.text = new String(WMFConstants.readBytes(in, strLen), WMFConstants.ANSI);
         if((strLen%2) == 1) in.read();
-        this.text = new String(baos.toByteArray());
-
         this.y = WMFConstants.readLittleEndianShort(in);
         this.x = WMFConstants.readLittleEndianShort(in);
     }
@@ -180,7 +174,7 @@ public class TextOut extends ShapeRecord implements Record {
      */
     @Override
     public int getSize() {
-        return 6 + (this.text.getBytes().length + 1) / 2;
+        return 6 + (this.text.getBytes(WMFConstants.ANSI).length + 1) / 2;
     }
 
     /**

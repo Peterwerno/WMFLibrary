@@ -27,7 +27,6 @@
 package com.werno.wmflib.records;
 
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -299,7 +298,7 @@ public class DIBStretchBLT extends ShapeRecord implements Record {
         int size = this.getSize();
 
         WMFConstants.writeLittleEndian(out, size);
-        WMFConstants.writeLittleEndian(out, WMFConstants.WMF_RECORD_STRETCHBLT);
+        WMFConstants.writeLittleEndian(out, WMFConstants.WMF_RECORD_DIBSTRETCHBLT);
 
         WMFConstants.writeLittleEndian(out, this.rasterOperation);
         WMFConstants.writeLittleEndian(out, this.srcHeight);
@@ -328,18 +327,7 @@ public class DIBStretchBLT extends ShapeRecord implements Record {
         // Therefore, read everything into a byte array, determine size,
         // and then read the correct stuff
 
-        ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        int b = in.read();
-        while(b >= 0) {
-            baos.write(b);
-            int avail = in.available();
-            byte[] buffer = new byte[avail];
-            int rd = in.read(buffer);
-            baos.write(buffer, 0, rd);
-            b = in.read();
-        }
-
-        byte[] buffer = baos.toByteArray();
+        byte[] buffer = in.readAllBytes();
         in = new ByteArrayInputStream(buffer);
 
         if(buffer.length > 28) {

@@ -116,12 +116,7 @@ public class SetTextColor extends ShapeRecord implements Record {
     public void read(InputStream in) throws IOException {
         // size and type have already been read
 
-        int r = in.read();
-        int g = in.read();
-        int b = in.read();
-        in.read();
-
-        this.color = new Color(r, g, b);
+        this.color = WMFConstants.readLittleEndianColorRef(in);
     }
 
     /**

@@ -121,11 +121,11 @@ public class PolyPolygon extends ShapeRecord implements Record {
     public void read(InputStream in) throws IOException {
         // size and type have already been read
 
-        short len = WMFConstants.readLittleEndianShort(in);
+        int len = WMFConstants.readLittleEndianUnsignedShort(in);
         this.polygons = new PointS[len][];
 
         for(int i=0; i<len; i++) {
-            short subLen = WMFConstants.readLittleEndianShort(in);
+            int subLen = WMFConstants.readLittleEndianUnsignedShort(in);
 
             this.polygons[i] = new PointS[subLen];
         }

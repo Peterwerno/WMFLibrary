@@ -112,7 +112,7 @@ public class PolyLine extends ShapeRecord implements Record {
     @Override
     public void read(InputStream in) throws IOException {
         // Size and type already read
-        short numberOfPoints = WMFConstants.readLittleEndianShort(in);
+        int numberOfPoints = WMFConstants.readLittleEndianUnsignedShort(in);
         this.points = new PointS[numberOfPoints];
 
         for(int i=0; i<numberOfPoints; i++) {

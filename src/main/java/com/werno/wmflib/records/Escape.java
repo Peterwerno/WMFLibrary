@@ -188,6 +188,7 @@ public class Escape extends ShapeRecord implements Record {
         WMFConstants.writeLittleEndian(out, escapeFunction);
         WMFConstants.writeLittleEndian(out, (short)(escapeData.length));
         out.write(escapeData);
+        if((escapeData.length % 2) == 1) out.write(0);
     }
 
     /**
@@ -200,11 +201,8 @@ public class Escape extends ShapeRecord implements Record {
     public void read(InputStream in) throws IOException {
         // size and type have already been read
         this.escapeFunction = WMFConstants.readLittleEndianShort(in);
-        short size = WMFConstants.readLittleEndianShort(in);
-
-        this.escapeData = new byte[size];
-
-        WMFConstants.readLittleEndian(in, escapeData);
+        int size = WMFConstants.readLittleEndianUnsignedShort(in);
+        this.escapeData = WMFConstants.readBytes(in, size);
     }
 
     /**

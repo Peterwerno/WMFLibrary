@@ -71,7 +71,7 @@
                 <version>3.16.0</version>
                 <configuration>
                     <compilerArgs>
-                        <arg>-Xlint:all</arg>
+                        <arg>-Xlint:all,-this-escape,-missing-explicit-ctor,-cast</arg>
                     </compilerArgs>
                 </configuration>
             </plugin>

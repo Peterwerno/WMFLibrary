@@ -135,8 +135,8 @@ public class CreatePatternBrush extends ObjectRecord implements Record {
         this.width = WMFConstants.readLittleEndianShort(in);
         this.height = WMFConstants.readLittleEndianShort(in);
         this.widthBytes = WMFConstants.readLittleEndianShort(in);
-        planes = in.read();
-        bitsPixel = in.read();
+        planes = WMFConstants.readByte(in);
+        bitsPixel = WMFConstants.readByte(in);
 
         // 4 ignored bytes
         in.read();
@@ -149,9 +149,7 @@ public class CreatePatternBrush extends ObjectRecord implements Record {
 
         int patternSize = (((width * bitsPixel + 15) >> 4) << 1) * height;
 
-        this.pattern = new byte[patternSize];
-
-        for(int i=0; i<patternSize; i++) pattern[i] = (byte)in.read();
+        this.pattern = WMFConstants.readBytes(in, patternSize);
 
         if((patternSize % 2) == 1) in.read();
     }

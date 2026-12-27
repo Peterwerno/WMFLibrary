@@ -51,90 +51,199 @@ public class DIBitmap {
 
     short colorUsage;
 
-    Color[] colors;
-    short[] colorIndex;
+    /** The red, green and blue masks (only for COMPRESSION_BITFIELDS) */
+    int[] bitMasks = new int[0];
+    /** The color table for COLORUSAGE_RGB */
+    Color[] colors = new Color[0];
+    /** The color table for COLORUSAGE_PAL */
+    short[] colorIndex = new short[0];
+    /** The pixels as stored in the file (rows aligned to 32 bits, usually bottom-up) */
+    byte[] bits = new byte[0];
 
+    /**
+     * Creates a new, empty instance of DIBitmap
+     */
     public DIBitmap() {
-        this.coreHeader = null;
-        this.infoHeader = null;
+        // Do nothing
     }
 
+    /**
+     * Creates a new instance of DIBitmap with a color table of RGB values
+     *
+     * @param infoHeader (BitmapInfoHeader) the header
+     * @param colors (Color[]) the color table, null or empty if there is none
+     * @param bits (byte[]) the pixels, rows aligned to 32 bits
+     */
+    public DIBitmap(BitmapInfoHeader infoHeader, Color[] colors, byte[] bits) {
+        this.infoHeader = infoHeader;
+        this.colorUsage = COLORUSAGE_RGB;
+        if(colors != null) this.colors = colors;
+        this.bits = bits;
+    }
+
+    /**
+     * Creates a new instance of DIBitmap and reads it from a stream
+     *
+     * @param in (InputStream) the stream, must end after the bitmap
+     * @param colorUsage (short) the type of the color table
+     * @throws IOException
+     */
     public DIBitmap(InputStream in, short colorUsage) throws IOException {
         this.read(in, colorUsage);
     }
 
+    /**
+     * Returns the core header
+     *
+     * @return the header or null, if there is an info header (BitmapCoreHeader)
+     */
+    public BitmapCoreHeader getCoreHeader() {
+        return this.coreHeader;
+    }
+
+    /**
+     * Returns the info header
+     *
+     * @return the header or null, if there is a core header (BitmapInfoHeader)
+     */
+    public BitmapInfoHeader getInfoHeader() {
+        return this.infoHeader;
+    }
+
+    /**
+     * Returns the color table for COLORUSAGE_RGB
+     *
+     * @return the colors, empty if there are none (Color[])
+     */
+    public Color[] getColors() {
+        return this.colors;
+    }
+
+    /**
+     * Returns the palette indices for COLORUSAGE_PAL
+     *
+     * @return the indices, empty if there are none (short[])
+     */
+    public short[] getColorIndex() {
+        return this.colorIndex;
+    }
+
+    /**
+     * Returns the pixels as stored in the file
+     *
+     * @return the pixels (byte[])
+     */
+    public byte[] getBits() {
+        return this.bits;
+    }
+
+    /**
+     * Writes the bitmap
+     *
+     * @param out (OutputStream) the stream to write to
+     * @throws IOException
+     */
     public void write(OutputStream out) throws IOException {
         if(this.coreHeader != null)
             this.coreHeader.write(out);
         else
             this.infoHeader.write(out);
 
-        // TODO: Code the rest
+        for(int mask : this.bitMasks)
+            WMFConstants.writeLittleEndian(out, mask);
+
+        for(Color color : this.colors) {
+            if(this.coreHeader != null) {
+                // Only three bytes per color here
+                out.write(color.getBlue());
+                out.write(color.getGreen());
+                out.write(color.getRed());
+            }
+            else
+                WMFConstants.writeColorRGBQuad(out, color);
+        }
+
+        for(short index : this.colorIndex)
+            WMFConstants.writeLittleEndian(out, index);
+
+        out.write(this.bits);
+        if((getByteCount() % 2) == 1) out.write(0);
     }
 
+    /**
+     * Reads the bitmap. It is always the last part of a record, so everything
+     * after the color table belongs to the pixels.
+     *
+     * @param in (InputStream) the stream, must end after the bitmap
+     * @param colorUsage (short) the type of the color table
+     * @throws IOException
+     */
     public void read(InputStream in, short colorUsage) throws IOException {
         int headerSize = WMFConstants.readLittleEndianInt(in);
 
-        if(headerSize == 0x000C) {
-            this.coreHeader = new BitmapCoreHeader(in);
-        }
-        else if(headerSize == 40)
-            this.infoHeader = new BitmapInfoHeader(in);
-        else if(headerSize == 108)
-            this.infoHeader = new BitmapV4Header(in);
-        else if(headerSize == 124)
-            this.infoHeader = new BitmapV5Header(in);
-        else
-            throw new IOException("Incorrect Bitmap Header size: " + headerSize);
+        this.coreHeader = null;
+        this.infoHeader = null;
+        this.colorUsage = colorUsage;
 
-        short bitCount = 0;
-        if(this.coreHeader != null)
-            bitCount = this.coreHeader.getBitCount();
-
-        if(this.infoHeader != null)
-            bitCount = this.infoHeader.getBitCount();
-
-        int colorCount = 0;
-        switch (bitCount) {
-            default:
-                colorCount = 0;
-                break;
-
-            case BitmapCoreHeader.BITCOUNT_1:
-                colorCount = 2;
-                break;
-
-            case BitmapCoreHeader.BITCOUNT_2:
-                colorCount = 16;
-                break;
-
-            case BitmapCoreHeader.BITCOUNT_3:
-                colorCount = 256;
-                break;
+        switch (headerSize) {
+            case 12 -> this.coreHeader = new BitmapCoreHeader(in);
+            case 40 -> this.infoHeader = new BitmapInfoHeader(in);
+            case 108 -> this.infoHeader = new BitmapV4Header(in);
+            case 124 -> this.infoHeader = new BitmapV5Header(in);
+            default -> throw new IOException("Incorrect Bitmap Header size: " + headerSize);
         }
 
-        // Color:
-        switch (colorUsage) {
-            case DIBitmap.COLORUSAGE_RGB:
-                this.colors = new Color[colorCount];
-                for(int i=0; i<colorCount; i++) {
-                    this.colors[i] = WMFConstants.readLittleEndianColorRGBQuad(in);
-                }
-                break;
+        // Newer headers contain the masks themselves
+        boolean hasMasks = (headerSize == 40) && (this.infoHeader.getCompression() == BitmapInfoHeader.COMPRESSION_BITFIELDS);
+        this.bitMasks = new int[hasMasks ? 3 : 0];
+        for(int i=0; i<this.bitMasks.length; i++)
+            this.bitMasks[i] = WMFConstants.readLittleEndianInt(in);
 
-            case DIBitmap.COLORUSAGE_PAL:
-                this.colorIndex = new short[colorCount];
-                for(int i=0; i<colorCount; i++) {
-                    this.colorIndex[i] = WMFConstants.readLittleEndianShort(in);
-                }
-                break;
+        int bitCount = (this.coreHeader != null) ? this.coreHeader.getBitCount() : this.infoHeader.getBitCount();
+        int colorCount = ((bitCount > 0) && (bitCount <= 8)) ? (1 << bitCount) : 0;
+        if((this.infoHeader != null) && (this.infoHeader.getColorUsed() != 0))
+            colorCount = this.infoHeader.getColorUsed();
+        if((colorCount < 0) || (colorCount > 65536))
+            throw new IOException("Invalid number of colors: " + colorCount);
+
+        this.colors = new Color[(colorUsage == COLORUSAGE_RGB) ? colorCount : 0];
+        for(int i=0; i<this.colors.length; i++) {
+            if(this.coreHeader != null) {
+                int b = WMFConstants.readByte(in);
+                int g = WMFConstants.readByte(in);
+                int r = WMFConstants.readByte(in);
+                this.colors[i] = new Color(r, g, b);
+            }
+            else
+                this.colors[i] = WMFConstants.readLittleEndianColorRGBQuad(in);
         }
 
-        // Now comes the
-        // TODO: Code the rest (how is the color information coded, the documentation is a bit unclear here!
+        this.colorIndex = new short[(colorUsage == COLORUSAGE_PAL) ? colorCount : 0];
+        for(int i=0; i<this.colorIndex.length; i++)
+            this.colorIndex[i] = WMFConstants.readLittleEndianShort(in);
+
+        this.bits = in.readAllBytes();
     }
 
+    /**
+     * Returns the size in bytes, without padding
+     *
+     * @return the size (int)
+     */
+    private int getByteCount() {
+        // The header sizes are given in bytes
+        int headerSize = (this.coreHeader != null) ? this.coreHeader.getSize() : this.infoHeader.getSize();
+        int colorSize = (this.coreHeader != null) ? 3 : 4;
+
+        return headerSize + this.bitMasks.length * 4 + this.colors.length * colorSize + this.colorIndex.length * 2 + this.bits.length;
+    }
+
+    /**
+     * Returns the size of the bitmap in 16 bit words
+     *
+     * @return the size (int)
+     */
     public int getSize() {
-        return 0;   // TODO: Code this
+        return (getByteCount() + 1) / 2;
     }
 }

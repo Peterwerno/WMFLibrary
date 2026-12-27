@@ -31,6 +31,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 
+import com.werno.wmflib.WMFConstants;
+
 /**
  * This class implements the palette entry object
  *
@@ -113,8 +115,8 @@ public class PaletteEntry implements RecordObject {
      */
     @Override
     public void write(OutputStream out) throws IOException {
-        // The palette entry is written in zero-b-g-r format
-        out.write(0);
+        // The palette entry is written in flags-b-g-r format
+        out.write(this.flags);
         out.write(color.getBlue());
         out.write(color.getGreen());
         out.write(color.getRed());
@@ -128,11 +130,11 @@ public class PaletteEntry implements RecordObject {
      */
     @Override
     public void read(InputStream in) throws IOException {
-        // The palette entry is stored in zero-b-g-r format
-        this.flags = in.read();  // The zero value is ignored
-        int b = in.read();
-        int g = in.read();
-        int r = in.read();
+        // The palette entry is stored in flags-b-g-r format
+        this.flags = WMFConstants.readByte(in);
+        int b = WMFConstants.readByte(in);
+        int g = WMFConstants.readByte(in);
+        int r = WMFConstants.readByte(in);
 
         this.color = new Color(r, g, b);
     }

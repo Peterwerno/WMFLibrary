@@ -255,15 +255,10 @@ public class Placeable extends ShapeRecord implements Record {
         // Reserved
         WMFConstants.writeLittleEndian(out, (int)0);
 
-        short checksum = (short)0x9AC6;
-        checksum += (short)0xCDD7;
-        checksum += x1;
-        checksum += y1;
-        checksum += x2;
-        checksum += y2;
-        checksum += twips;
+        // The checksum is the XOR of all preceding 16 bit words
+        int checksum = 0x9AC6 ^ 0xCDD7 ^ hwmf ^ x1 ^ y1 ^ x2 ^ y2 ^ twips;
 
-        WMFConstants.writeLittleEndian(out, checksum);
+        WMFConstants.writeLittleEndian(out, (short)checksum);
     }
 
     /**
@@ -284,8 +279,8 @@ public class Placeable extends ShapeRecord implements Record {
         this.twips = WMFConstants.readLittleEndianShort(in);
         // 32bit reserved
         WMFConstants.readLittleEndianInt(in);
-        short checksum = WMFConstants.readLittleEndianShort(in);
-        // Forget about the checksum for now
+        // The checksum is ignored, as many programs write a wrong one
+        WMFConstants.readLittleEndianShort(in);
     }
 
     /**

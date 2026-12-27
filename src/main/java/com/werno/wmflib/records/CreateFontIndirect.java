@@ -70,7 +70,7 @@ public class CreateFontIndirect extends ObjectRecord implements Record {
                              Font.OUTPRECISION_TT,
                              Font.CLIPPRECISION_DEFAULT,
                              Font.QUALITY_DEFAULT,
-                             Font.FONTFAMILY_DECORATIVE,
+                             (Font.FONTFAMILY_DONTCARE << 4) | Font.FONTPITCH_DEFAULT,
                              faceName);
     }
 

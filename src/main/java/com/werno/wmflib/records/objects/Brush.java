@@ -271,6 +271,7 @@ public class Brush implements RecordObject {
             default:
                 // The color in r-g-b-zero order
                 WMFConstants.writeColorRef(out, this.color);
+                WMFConstants.writeLittleEndian(out, this.hatchStyle);
                 break;
         }
     }

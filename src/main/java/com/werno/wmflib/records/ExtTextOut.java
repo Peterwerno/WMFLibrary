@@ -26,11 +26,10 @@
 
 package com.werno.wmflib.records;
 
-import java.io.ByteArrayOutputStream;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.util.ArrayList;
 
 import com.werno.wmflib.WMFConstants;
 import com.werno.wmflib.records.objects.Rect;
@@ -215,7 +214,7 @@ public class ExtTextOut extends ShapeRecord implements Record{
     @Override
     public void write(OutputStream out) throws IOException {
         int size = this.getSize();
-        int strLen = this.text.getBytes().length;
+        int strLen = this.text.getBytes(WMFConstants.ANSI).length;
 
         WMFConstants.writeLittleEndian(out, size);
         WMFConstants.writeLittleEndian(out, WMFConstants.WMF_RECORD_EXTTEXTOUT);
@@ -225,7 +224,7 @@ public class ExtTextOut extends ShapeRecord implements Record{
         WMFConstants.writeLittleEndian(out, options);
         if((options & (OPAQUE | CLIPPED)) != 0)
             this.rectangle.write(out);
-        out.write(text.getBytes());
+        out.write(text.getBytes(WMFConstants.ANSI));
         if((strLen % 2) == 1) out.write(0);
         if(dx != null) {
             int max = dx.length;
@@ -251,37 +250,23 @@ public class ExtTextOut extends ShapeRecord implements Record{
         // y and x coordinate
         this.y = WMFConstants.readLittleEndianShort(in);
         this.x = WMFConstants.readLittleEndianShort(in);
-        int strLen = WMFConstants.readLittleEndianShort(in);
+        int strLen = WMFConstants.readLittleEndianUnsignedShort(in);
         this.options = WMFConstants.readLittleEndianShort(in);
         if((this.options & (OPAQUE | CLIPPED)) != 0) {
             // read rectangle
             this.rectangle = new Rect(in);
         }
         // The string:
-        ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        for(int i=0; i<strLen; i++) {
-            baos.write(in.read());
-        }
+        this.text = new String(WMFConstants.readBytes(in, strLen), WMFConstants.ANSI);
+        if((strLen % 2) == 1) in.read();
 
-        this.text = new String(baos.toByteArray());
-
-        // Read until the end the DX stuff
-        ArrayList<Short> rdDx = new ArrayList<Short>();
-        
-        try {
-            short dxVal = WMFConstants.readLittleEndianShort(in);
-            rdDx.add(dxVal);
-        }
-        catch (IOException ioe) {
-            
-        }
-
-        int size = rdDx.size();
-        if(size > 0) {
-            this.dx = new short[size];
-
-            for(int i=0; i<size; i++)
-                this.dx[i] = rdDx.get(i).shortValue();
+        // Whatever is left are the (optional) character distances
+        byte[] rest = in.readAllBytes();
+        if(rest.length >= 2) {
+            ByteArrayInputStream restIn = new ByteArrayInputStream(rest);
+            this.dx = new short[rest.length / 2];
+            for(int i=0; i<this.dx.length; i++)
+                this.dx[i] = WMFConstants.readLittleEndianShort(restIn);
         }
         else
             this.dx = null;
@@ -294,7 +279,7 @@ public class ExtTextOut extends ShapeRecord implements Record{
      */
     @Override
     public int getSize() {
-        int strLen = text.getBytes().length;
+        int strLen = text.getBytes(WMFConstants.ANSI).length;
         int dxLen = 0;
         int optRect = 0;
 

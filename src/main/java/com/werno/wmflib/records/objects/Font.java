@@ -462,7 +462,7 @@ public class Font implements RecordObject {
         out.write(this.quality);
         out.write(this.pitchAndFamily);
 
-        byte[] name = this.faceName.getBytes();
+        byte[] name = (this.faceName == null) ? new byte[0] : this.faceName.getBytes(WMFConstants.ANSI);
 
         int size = name.length;
         if(size > 31) size = 31;
@@ -487,26 +487,24 @@ public class Font implements RecordObject {
         this.escapement = WMFConstants.readLittleEndianShort(in);
         this.orientation = WMFConstants.readLittleEndianShort(in);
         this.weight = WMFConstants.readLittleEndianShort(in);
-        this.italic = in.read() == 1;
-        this.underline = in.read() == 1;
-        this.strikeOut = in.read() == 1;
-        this.charSet = in.read();
-        this.outPrecision = in.read();
-        this.clipPrecision = in.read();
-        this.quality = in.read();
-        this.pitchAndFamily = in.read();
+        this.italic = in.read() > 0;
+        this.underline = in.read() > 0;
+        this.strikeOut = in.read() > 0;
+        this.charSet = WMFConstants.readByte(in);
+        this.outPrecision = WMFConstants.readByte(in);
+        this.clipPrecision = WMFConstants.readByte(in);
+        this.quality = WMFConstants.readByte(in);
+        this.pitchAndFamily = WMFConstants.readByte(in);
 
+        // The name ends with a zero byte or at the end of the record
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         int b = in.read();
-        while(b != 0) {
+        while(b > 0) {
             baos.write(b);
             b = in.read();
         }
 
-        byte[] name = baos.toByteArray();
-
-        if((name.length%2) == 1) in.read();
-        this.faceName = new String(name);
+        this.faceName = baos.toString(WMFConstants.ANSI);
     }
 
     /**
@@ -518,7 +516,7 @@ public class Font implements RecordObject {
     public int getSize() {
         if(faceName == null)
             return 10;
-        int faceLen = faceName.getBytes().length;
+        int faceLen = faceName.getBytes(WMFConstants.ANSI).length;
 
         if(faceLen>31) faceLen = 31;
         return 10 + (faceLen) / 2;

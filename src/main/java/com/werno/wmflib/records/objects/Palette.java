@@ -152,7 +152,7 @@ public class Palette implements RecordObject {
         // First word: the start value
         this.start = WMFConstants.readLittleEndianShort(in);
         // Second word: number of entries
-        short numberOfEntries = WMFConstants.readLittleEndianShort(in);
+        int numberOfEntries = WMFConstants.readLittleEndianUnsignedShort(in);
 
         this.paletteEntries = new PaletteEntry[numberOfEntries];
 
