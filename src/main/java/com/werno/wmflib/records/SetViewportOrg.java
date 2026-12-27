@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free Software
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  *
- * Contact the Author at peter at werno dot com
+ * Contact the Author at pwerno at gmx dot de
  * Peter Werno
  *
  * SetViewportOrg.java
