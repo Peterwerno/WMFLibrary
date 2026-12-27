@@ -67,10 +67,20 @@ explicitly as well.
 
 ### Limits of the SVG converter
 
-Supported are `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon` and
-`text`, and the file needs a `viewBox`. Paths, transformations, style sheets,
-gradients and styles inherited from groups are ignored. Text is always black.
-Coordinates are rounded to integers.
+Supported are `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`,
+`polygon` and `text`, and the attribute `transform` for these elements and for
+groups. The file needs a `viewBox`.
+
+- Style sheets, gradients, transparency and styles inherited from groups are
+  ignored. Text is always black.
+- WMF has no curves in this form, so paths are converted to short lines. The
+  content of `defs`, `symbol`, `clipPath`, `mask`, `marker` and `pattern` is not
+  drawn, `use` is not supported.
+- Text can be moved, scaled and rotated, but not skewed or mirrored. A pen has
+  the same width in all directions, even if the drawing is scaled differently.
+- WMF only knows integers. Drawings smaller than 4000 units are therefore stored
+  with a higher resolution (up to 400 times); the size of the image stays the
+  same.
 
 ## Changes
 

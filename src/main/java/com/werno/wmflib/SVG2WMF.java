@@ -27,10 +27,19 @@
 package com.werno.wmflib;
 
 import java.awt.Color;
+import java.awt.geom.AffineTransform;
+import java.awt.geom.Ellipse2D;
+import java.awt.geom.Path2D;
+import java.awt.geom.PathIterator;
+import java.awt.geom.Point2D;
+import java.awt.geom.Rectangle2D;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
@@ -62,7 +71,32 @@ public class SVG2WMF extends DefaultHandler {
 
     /** The target file container */
     private WMFContainer wmf;
+
+    /** Small drawings are enlarged to at least this size, as WMF only knows integers */
+    private static final int MIN_RESOLUTION = 4000;
+
+    /** 72 times this number still has to fit in 16 bits */
+    private static final int MAX_MULTIPLIER = 400;
+
+    /** How far (in WMF units) lines may be away from the curve they replace */
+    private static final double FLATNESS = 0.25;
+
+    /** Elements whose content is not drawn where it is defined */
+    private static final Set<String> NOT_DRAWN = Set.of("defs", "symbol", "clipPath", "mask", "marker", "pattern");
+
+    /** WMF units per SVG unit */
     int multiplier = 1;
+
+    /** Transformation from the current element to WMF units, and those of its ancestors */
+    private AffineTransform transform = new AffineTransform();
+    private final Deque<AffineTransform> transforms = new ArrayDeque<>();
+
+    /** Nesting depth inside of an element that is not drawn, 0 = outside */
+    private int notDrawnDepth = 0;
+
+    /** The last fill mode written, 0 = none */
+    private short fillMode = 0;
+
     int objNum = 0;
     ArrayList<StoredObject> pens = new ArrayList<StoredObject>();
     ArrayList<StoredObject> fills = new ArrayList<StoredObject>();
@@ -161,6 +195,7 @@ public class SVG2WMF extends DefaultHandler {
         boolean bold;
         boolean italic;
         boolean underlined;
+        int angle;
 
         /**
          * Creates a new instance of StoredFont and presets all properties
@@ -171,14 +206,16 @@ public class SVG2WMF extends DefaultHandler {
          * @param bold (boolean) the bold flag
          * @param italic (boolean) the italic flag
          * @param underlined (boolean) the underlined flag
+         * @param angle (int) the rotation (counterclockwise) in tenths of a degree
          */
-        StoredFont(String fontFace, int fontSize, int position, boolean bold, boolean italic, boolean underlined) {
+        StoredFont(String fontFace, int fontSize, int position, boolean bold, boolean italic, boolean underlined, int angle) {
             this.fontFace = fontFace;
             this.fontSize = fontSize;
             this.position = position;
             this.bold = bold;
             this.italic = italic;
             this.underlined = underlined;
+            this.angle = angle;
         }
 
         /**
@@ -257,7 +294,7 @@ public class SVG2WMF extends DefaultHandler {
                 StoredFont sf = (StoredFont)oth;
                 if((sf.getFontSize() == this.getFontSize() && (sf.getFontFace().equals(this.fontFace)) &&
                    (sf.isBold() == this.isBold()) && (sf.isItalic() == this.isItalic()) &&
-                   (sf.isUnderlined() == this.isUnderlined())))
+                   (sf.isUnderlined() == this.isUnderlined()) && (sf.angle == this.angle)))
                     return true;
             }
 
@@ -270,7 +307,7 @@ public class SVG2WMF extends DefaultHandler {
      */
     public static class Style {
         /** The properties that may also be given as single attributes */
-        private static final Set<String> PROPERTIES = Set.of("fill", "stroke", "stroke-width", "stroke-opacity",
+        private static final Set<String> PROPERTIES = Set.of("fill", "fill-rule", "stroke", "stroke-width", "stroke-opacity",
                 "font-family", "font-size", "font-weight", "visibility", "shape-rendering", "pointer-events");
 
         /** The basic color names */
@@ -286,10 +323,13 @@ public class SVG2WMF extends DefaultHandler {
         Color fillColor;
         Color color;
         int strokeWidth = 0;
+        double exactStrokeWidth = 0;
+        boolean evenOdd = false;
         boolean hidden = false;
 
         String fontFamily = "arial";
         int fontSize = 8;
+        double exactFontSize = 8;
         boolean bold = false;
         boolean italic = false;
         boolean underlined = false;
@@ -317,6 +357,7 @@ public class SVG2WMF extends DefaultHandler {
         public Style(Attributes attrs) {
             this.fillColor = Color.BLACK;
             this.strokeWidth = 1;
+            this.exactStrokeWidth = 1;
 
             for(int i=0; i<attrs.getLength(); i++) {
                 if(PROPERTIES.contains(attrs.getLocalName(i)))
@@ -485,13 +526,19 @@ public class SVG2WMF extends DefaultHandler {
                 this.fillColor = makeColor(value);
             else if("stroke".equals(name))
                 this.color = makeColor(value);
-            else if("stroke-width".equals(name))
+            else if("fill-rule".equals(name))
+                this.evenOdd = "evenodd".equals(value);
+            else if("stroke-width".equals(name)) {
+                this.exactStrokeWidth = parseDouble(value);
                 // Thin lines must not disappear by rounding
-                this.strokeWidth = value.matches("0*\\.?0*(px)?") ? 0 : Math.max(1, parseNumber(value));
+                this.strokeWidth = (this.exactStrokeWidth == 0) ? 0 : Math.max(1, parseNumber(value));
+            }
             else if("font-family".equals(name))
                 this.fontFamily = value;
-            else if("font-size".equals(name))
+            else if("font-size".equals(name)) {
+                this.exactFontSize = parseDouble(value);
                 this.fontSize = parseNumber(value);
+            }
             else if("font-weight".equals(name)) {
                 if("bold".equals(value))
                     this.bold = true;
@@ -517,18 +564,28 @@ public class SVG2WMF extends DefaultHandler {
     }
 
     /**
-     * Parses a coordinate or size. As WMF only knows integers, it is rounded.
+     * Parses a coordinate or size and rounds it
      *
      * @param value (String) the value, null (missing attribute) means 0
      * @return the number (int)
      */
     static int parseNumber(String value) {
+        return (int)Math.round(parseDouble(value));
+    }
+
+    /**
+     * Parses a coordinate or size
+     *
+     * @param value (String) the value, null (missing attribute) means 0
+     * @return the number (double)
+     */
+    static double parseDouble(String value) {
         if(value == null) return 0;
 
         String number = value.trim();
         if(number.endsWith("px")) number = number.substring(0, number.length() - 2);
 
-        return (int)Math.round(Double.parseDouble(number));
+        return Double.parseDouble(number);
     }
 
     /**
@@ -541,14 +598,218 @@ public class SVG2WMF extends DefaultHandler {
     }
 
     /**
+     * Returns if the outline of an element is visible
+     *
+     * @param style (Style) the style
+     * @return if there is an outline (boolean)
+     */
+    private static boolean hasStroke(Style style) {
+        return (style.color != null) && (style.exactStrokeWidth > 0);
+    }
+
+    /**
+     * Returns the size of one unit of the current element in WMF units. If the
+     * directions are scaled differently, this is the (geometric) mean.
+     *
+     * @return the scale (double)
+     */
+    private double getScale() {
+        return Math.sqrt(Math.abs(transform.getDeterminant()));
+    }
+
+    /**
+     * Returns if horizontal and vertical lines stay horizontal or vertical
+     * with the current transformation
+     *
+     * @return if there is no rotation (except by 90 degrees) or skew (boolean)
+     */
+    private boolean isAxisAligned() {
+        double limit = getScale() * 1e-9;
+
+        return ((Math.abs(transform.getShearX()) <= limit) && (Math.abs(transform.getShearY()) <= limit)) ||
+               ((Math.abs(transform.getScaleX()) <= limit) && (Math.abs(transform.getScaleY()) <= limit));
+    }
+
+    /**
+     * Rounds a coordinate and limits it to the 16 bits of a WMF file
+     *
+     * @param value (double) the coordinate in WMF units
+     * @return the coordinate (short)
+     */
+    private static short toShort(double value) {
+        return (short)Math.clamp(Math.round(value), Short.MIN_VALUE, Short.MAX_VALUE);
+    }
+
+    /**
+     * Converts a point of the current element to WMF units
+     *
+     * @param x (double) the x coordinate
+     * @param y (double) the y coordinate
+     * @return the point (PointS)
+     */
+    private PointS toPoint(double x, double y) {
+        Point2D point = transform.transform(new Point2D.Double(x, y), null);
+
+        return new PointS(toShort(point.getX()), toShort(point.getY()));
+    }
+
+    /**
+     * Converts the points of a polygon or polyline to WMF units
+     *
+     * @param value (String) the points attribute
+     * @return the points (PointS[])
+     */
+    private PointS[] toPoints(String value) {
+        double[] numbers = SVGData.parseNumbers(value);
+        PointS[] points = new PointS[numbers.length / 2];
+        for(int i=0; i<points.length; i++)
+            points[i] = toPoint(numbers[2*i], numbers[2*i+1]);
+
+        return points;
+    }
+
+    /**
+     * Writes the fill mode for polygons, if it differs from the current one
+     *
+     * @param style (Style) the style
+     */
+    private void selectFillMode(Style style) {
+        short mode = style.evenOdd ? SetPolyFillMode.FILLMODE_ALTERNATE : SetPolyFillMode.FILLMODE_WINDING;
+        if(mode != this.fillMode) {
+            wmf.addRecord(new SetPolyFillMode(mode));
+            this.fillMode = mode;
+        }
+    }
+
+    /** A part of a path, already converted to lines */
+    private record SubPath(PointS[] points, boolean closed) {}
+
+    /**
+     * Converts a path to lines in WMF units
+     *
+     * @param path (Path2D) the path
+     * @return the parts of the path with at least two points (List)
+     */
+    private List<SubPath> flatten(Path2D path) {
+        List<SubPath> subPaths = new ArrayList<>();
+        List<PointS> points = new ArrayList<>();
+        double[] coords = new double[6];
+
+        for(PathIterator it = path.getPathIterator(transform, FLATNESS); !it.isDone(); it.next()) {
+            int type = it.currentSegment(coords);
+
+            if(type == PathIterator.SEG_CLOSE) {
+                addSubPath(subPaths, points, true);
+                points.clear();
+                continue;
+            }
+            if(type == PathIterator.SEG_MOVETO) {
+                addSubPath(subPaths, points, false);
+                points.clear();
+            }
+
+            PointS point = new PointS(toShort(coords[0]), toShort(coords[1]));
+            // The second point is always kept, a line without length is a dot
+            if((points.size() < 2) || !samePoint(points.getLast(), point))
+                points.add(point);
+        }
+        addSubPath(subPaths, points, false);
+
+        return subPaths;
+    }
+
+    private static void addSubPath(List<SubPath> subPaths, List<PointS> points, boolean closed) {
+        // Closing the path already leads back to the start
+        if(closed && (points.size() > 2) && samePoint(points.getFirst(), points.getLast()))
+            points.removeLast();
+        if(points.size() < 2) return;
+        if(points.size() > 0xFFFF) {
+            LOG.log(System.Logger.Level.WARNING, "Ignored a path with too many points: {0}", points.size());
+            return;
+        }
+
+        subPaths.add(new SubPath(points.toArray(PointS[]::new), closed && (points.size() > 2)));
+    }
+
+    private static boolean samePoint(PointS a, PointS b) {
+        return (a.getX() == b.getX()) && (a.getY() == b.getY());
+    }
+
+    /**
+     * Draws a path
+     *
+     * @param path (Path2D) the path in the coordinates of the current element
+     * @param style (Style) the style
+     */
+    private void drawPath(Path2D path, Style style) {
+        List<SubPath> subPaths = flatten(path);
+        boolean stroke = hasStroke(style);
+        // Closed parts can be filled and outlined with one record. The outline
+        // of open parts has a gap, so that it has to be drawn separately.
+        boolean together = stroke && subPaths.stream().allMatch(SubPath::closed);
+
+        if(style.fillColor != null) {
+            PointS[][] areas = subPaths.stream().map(SubPath::points).filter(p -> p.length > 2).toArray(PointS[][]::new);
+            if(areas.length > 0) {
+                Style fillStyle = style;
+                if(stroke && !together) {
+                    fillStyle = new Style((String)null);
+                    fillStyle.fillColor = style.fillColor;
+                }
+                selectPen(fillStyle);
+                selectFill(style);
+                selectFillMode(style);
+                wmf.addRecord((areas.length == 1) ? new Polygon(areas[0]) : new PolyPolygon(areas));
+            }
+            if(together) return;
+        }
+
+        if(stroke && !subPaths.isEmpty()) {
+            selectPen(style);
+            if(subPaths.stream().anyMatch(SubPath::closed)) selectFill(new Style((String)null));
+            for(SubPath subPath : subPaths)
+                wmf.addRecord(subPath.closed() ? new Polygon(subPath.points()) : new PolyLine(subPath.points()));
+        }
+    }
+
+    /**
+     * Draws a circle or an ellipse
+     *
+     * @param cx (double) the x coordinate of the center
+     * @param cy (double) the y coordinate of the center
+     * @param rx (double) the horizontal radius
+     * @param ry (double) the vertical radius
+     * @param style (Style) the style
+     */
+    private void drawEllipse(double cx, double cy, double rx, double ry, Style style) {
+        // The size of the result, also right for a rotated circle
+        double width = Math.hypot(transform.getScaleX() * rx, transform.getShearX() * ry);
+        double height = Math.hypot(transform.getShearY() * rx, transform.getScaleY() * ry);
+        boolean staysCircle = (rx == ry) &&
+                (Math.abs(transform.getScaleX() * transform.getShearY() + transform.getShearX() * transform.getScaleY())
+                        <= Math.abs(transform.getDeterminant()) * 1e-9) &&
+                (Math.abs(width - height) <= width * 1e-9);
+
+        if(isAxisAligned() || staysCircle) {
+            Point2D center = transform.transform(new Point2D.Double(cx, cy), null);
+            selectPen(style);
+            selectFill(style);
+            wmf.addRecord(new Ellipse(toShort(center.getX() - width), toShort(center.getY() - height),
+                    toShort(center.getX() + width), toShort(center.getY() + height)));
+        }
+        else
+            drawPath(new Path2D.Double(new Ellipse2D.Double(cx - rx, cy - ry, 2 * rx, 2 * ry)), style);
+    }
+
+    /**
      * Selects a given pen from the object list. Creates new, if doesn't exist.
      *
      * @param style (Style) the style
      */
     private void selectPen(Style style) {
         StoredObject so = null;
-        if((style.color != null) && (style.strokeWidth > 0))
-            so = new StoredObject(style.color, style.strokeWidth, this.objNum);
+        if(hasStroke(style))
+            so = new StoredObject(style.color, Math.clamp(Math.round(style.exactStrokeWidth * getScale()), 1, Short.MAX_VALUE), this.objNum);
         else
             so = new StoredObject(style.fillColor, 1, this.objNum);
 
@@ -610,7 +871,11 @@ public class SVG2WMF extends DefaultHandler {
      * @param style (Style) the style
      */
     private void selectFont(Style style) {
-        StoredFont sf = new StoredFont(style.getFontFamily(), style.getFontSize(), this.objNum, style.isBold(), style.isItalic(), style.isUnderlined());
+        // SVG rotates clockwise, WMF counterclockwise
+        double degrees = -Math.toDegrees(Math.atan2(transform.getShearY(), transform.getScaleX()));
+        int angle = Math.floorMod(Math.round(degrees * 10), 3600);
+        int size = Math.clamp(Math.round(style.exactFontSize * getScale()), 1, Short.MAX_VALUE);
+        StoredFont sf = new StoredFont(style.getFontFamily(), size, this.objNum, style.isBold(), style.isItalic(), style.isUnderlined(), angle);
 
         int objID = 0;
 
@@ -628,6 +893,8 @@ public class SVG2WMF extends DefaultHandler {
             Font fnt = new Font();
             fnt.setFaceName(sf.getFontFace());
             fnt.setHeight((short)sf.getFontSize());
+            fnt.setEscapement((short)sf.angle);
+            fnt.setOrientation((short)sf.angle);
 
             if(sf.isBold()) fnt.setWeight(Font.WEIGHT_BOLD);
             if(sf.isItalic()) fnt.setItalic(true);
@@ -637,6 +904,50 @@ public class SVG2WMF extends DefaultHandler {
             objID = this.objNum++;
         }
         wmf.addRecord(new SelectObject((short)objID));
+    }
+
+    /**
+     * Writes the headers and the size of the drawing
+     *
+     * @param viewBox (String) the viewBox attribute of the svg element
+     * @throws SAXException
+     */
+    private void startDrawing(String viewBox) throws SAXException {
+        if(viewBox == null) throw new SAXException("The svg element has no viewBox");
+
+        double[] box = SVGData.parseNumbers(viewBox);
+        if(box.length != 4) throw new SAXException("Invalid viewBox: " + viewBox);
+        double x = box[0];
+        double y = box[1];
+        double width = box[2];
+        double height = box[3];
+
+        // All coordinates have to fit in 16 bits
+        if((x < Short.MIN_VALUE) || (y < Short.MIN_VALUE) || (width <= 0) || (height <= 0) ||
+           (x + width > Short.MAX_VALUE) || (y + height > Short.MAX_VALUE))
+            throw new SAXException("The viewBox does not fit in a WMF file: " + viewBox);
+
+        double farthest = Math.max(Math.max(Math.abs(x), Math.abs(y)), Math.max(Math.abs(x + width), Math.abs(y + height)));
+        double needed = Math.min(Math.ceil(MIN_RESOLUTION / Math.max(width, height)), MAX_MULTIPLIER);
+        this.multiplier = (int)Math.max(1, Math.min(needed, Math.floor(Short.MAX_VALUE / farthest)));
+        this.transform = new AffineTransform(this.transform);
+        this.transform.preConcatenate(AffineTransform.getScaleInstance(this.multiplier, this.multiplier));
+
+        short left = toShort(x * this.multiplier);
+        short top = toShort(y * this.multiplier);
+        short right = toShort((x + width) * this.multiplier);
+        short bottom = toShort((y + height) * this.multiplier);
+        if((right <= left) || (bottom <= top))
+            throw new SAXException("The viewBox is too small for a WMF file: " + viewBox);
+
+        // One SVG unit is one point (1/72 inch). The window has the size of the
+        // viewBox, so that the drawing fills the whole image.
+        wmf.addRecord(new Placeable(left, top, right, bottom, (short)(72 * this.multiplier)));
+        wmf.addRecord(new Header(wmf));
+        wmf.addRecord(new SetMapMode(SetMapMode.MAPMODE_ANISOTROPIC));
+        wmf.addRecord(new SetWindowOrg(left, top));
+        wmf.addRecord(new SetWindowExt((short)Math.min(right - left, Short.MAX_VALUE), (short)Math.min(bottom - top, Short.MAX_VALUE)));
+        wmf.addRecord(new SetBKMode(SetBKMode.BKMODE_TRANSPARENT));
     }
 
     /**
@@ -651,126 +962,111 @@ public class SVG2WMF extends DefaultHandler {
      */
     @Override
     public void startElement(String uri, String localName, String qName, Attributes attrs) throws SAXException {
+        // Every element has its own transformation, endElement restores the old one
+        this.transforms.push(this.transform);
+
+        if((this.notDrawnDepth > 0) || NOT_DRAWN.contains(localName)) {
+            this.notDrawnDepth++;
+            return;
+        }
+
+        if(attrs.getValue("transform") != null) {
+            this.transform = new AffineTransform(this.transform);
+            this.transform.concatenate(SVGData.parseTransform(attrs.getValue("transform")));
+        }
+
         if("svg".equals(localName)) {
-            String size = attrs.getValue("viewBox");
-            if(size == null) throw new SAXException("The svg element has no viewBox");
-
-            StringTokenizer sizeSt = new StringTokenizer(size, " ,");
-            if(sizeSt.countTokens() != 4) throw new SAXException("Invalid viewBox: " + size);
-            int x = parseNumber(sizeSt.nextToken());
-            int y = parseNumber(sizeSt.nextToken());
-            int width = parseNumber(sizeSt.nextToken());
-            int height = parseNumber(sizeSt.nextToken());
-
-            // All coordinates have to fit in 16 bits
-            if((x < Short.MIN_VALUE) || (y < Short.MIN_VALUE) || (width <= 0) || (height <= 0) ||
-               ((long)x + width > Short.MAX_VALUE) || ((long)y + height > Short.MAX_VALUE))
-                throw new SAXException("The viewBox does not fit in a WMF file: " + size);
-
-            // One SVG unit is one point (1/72 inch). The window has the size of the
-            // viewBox, so that the drawing fills the whole image.
-            wmf.addRecord(new Placeable((short)x, (short)y, (short)(x+width), (short)(y+height), (short)72));
-            wmf.addRecord(new Header(wmf));
-            wmf.addRecord(new SetMapMode(SetMapMode.MAPMODE_ANISOTROPIC));
-            wmf.addRecord(new SetWindowOrg((short)x, (short)y));
-            wmf.addRecord(new SetWindowExt((short)width, (short)height));
-            wmf.addRecord(new SetBKMode(SetBKMode.BKMODE_TRANSPARENT));
+            startDrawing(attrs.getValue("viewBox"));
+        }
+        else if(this.transform.getDeterminant() == 0) {
+            // Something scaled to nothing is not visible
+            LOG.log(System.Logger.Level.DEBUG, "Ignored element without size: {0}", localName);
         }
         else if("rect".equals(localName)) {
-            int x = parseNumber(attrs.getValue("x")) * this.multiplier;
-            int y = parseNumber(attrs.getValue("y")) * this.multiplier;
-            int width = parseNumber(attrs.getValue("width")) * this.multiplier;
-            int height = parseNumber(attrs.getValue("height")) * this.multiplier;
+            double x = parseDouble(attrs.getValue("x"));
+            double y = parseDouble(attrs.getValue("y"));
+            double width = parseDouble(attrs.getValue("width"));
+            double height = parseDouble(attrs.getValue("height"));
             Style style = new Style(attrs);
 
             if(!style.isHidden()) {
-                selectPen(style);
+                if(isAxisAligned()) {
+                    PointS a = toPoint(x, y);
+                    PointS b = toPoint(x + width, y + height);
+                    short left = (short)Math.min(a.getX(), b.getX());
+                    short top = (short)Math.min(a.getY(), b.getY());
+                    short right = (short)Math.max(a.getX(), b.getX());
+                    short bottom = (short)Math.max(a.getY(), b.getY());
 
-                if(style.fillColor != null) {
-                    selectFill(style);
-                    wmf.addRecord(new Rectangle((short)x, (short)y, (short)(x+width), (short)(y+height)));
+                    selectPen(style);
+
+                    if(style.fillColor != null) {
+                        selectFill(style);
+                        wmf.addRecord(new Rectangle(left, top, right, bottom));
+                    }
+                    else {
+                        wmf.addRecord(new MoveTo(left, top));
+                        wmf.addRecord(new LineTo(right, top));
+                        wmf.addRecord(new LineTo(right, bottom));
+                        wmf.addRecord(new LineTo(left, bottom));
+                        wmf.addRecord(new LineTo(left, top));
+                    }
                 }
-                else {
-                    wmf.addRecord(new MoveTo((short)x, (short)y));
-                    wmf.addRecord(new LineTo((short)(x+width), (short)y));
-                    wmf.addRecord(new LineTo((short)(x+width), (short)(y+height)));
-                    wmf.addRecord(new LineTo((short)x, (short)(y+height)));
-                    wmf.addRecord(new LineTo((short)x, (short)y));
-                }
+                else
+                    drawPath(new Path2D.Double(new Rectangle2D.Double(x, y, width, height)), style);
             }
         }
         else if("circle".equals(localName)) {
-            int cx = parseNumber(attrs.getValue("cx")) * this.multiplier;
-            int cy = parseNumber(attrs.getValue("cy")) * this.multiplier;
-            int r = parseNumber(attrs.getValue("r")) * this.multiplier;
-
+            double r = parseDouble(attrs.getValue("r"));
             Style style = new Style(attrs);
 
-            if(!style.isHidden()) {
-                selectPen(style);
-                selectFill(style);
-                wmf.addRecord(new Ellipse((short)(cx-r), (short)(cy-r), (short)(cx+r), (short)(cy+r)));
-            }
+            if(!style.isHidden())
+                drawEllipse(parseDouble(attrs.getValue("cx")), parseDouble(attrs.getValue("cy")), r, r, style);
         }
         else if("ellipse".equals(localName)) {
-            int cx = parseNumber(attrs.getValue("cx")) * this.multiplier;
-            int cy = parseNumber(attrs.getValue("cy")) * this.multiplier;
-            int rx = parseNumber(attrs.getValue("rx")) * this.multiplier;
-            int ry = parseNumber(attrs.getValue("ry")) * this.multiplier;
-
             Style style = new Style(attrs);
 
-            if(!style.isHidden()) {
-                selectPen(style);
-                selectFill(style);
-                wmf.addRecord(new Ellipse((short)(cx-rx), (short)(cy-ry), (short)(cx+rx), (short)(cy+ry)));
-            }
+            if(!style.isHidden())
+                drawEllipse(parseDouble(attrs.getValue("cx")), parseDouble(attrs.getValue("cy")),
+                        parseDouble(attrs.getValue("rx")), parseDouble(attrs.getValue("ry")), style);
+        }
+        else if("path".equals(localName)) {
+            Style style = new Style(attrs);
+
+            if(!style.isHidden())
+                drawPath(SVGData.parsePath(attrs.getValue("d")), style);
         }
         else if("line".equals(localName)) {
-            int x1 = parseNumber(attrs.getValue("x1")) * this.multiplier;
-            int y1 = parseNumber(attrs.getValue("y1")) * this.multiplier;
-            int x2 = parseNumber(attrs.getValue("x2")) * this.multiplier;
-            int y2 = parseNumber(attrs.getValue("y2")) * this.multiplier;
+            PointS from = toPoint(parseDouble(attrs.getValue("x1")), parseDouble(attrs.getValue("y1")));
+            PointS to = toPoint(parseDouble(attrs.getValue("x2")), parseDouble(attrs.getValue("y2")));
             Style style = new Style(attrs);
 
-            if((style.color != null) && (style.strokeWidth > 0)) {
+            if(hasStroke(style)) {
                 selectPen(style);
-                wmf.addRecord(new MoveTo((short)x1, (short)y1));
-                wmf.addRecord(new LineTo((short)x2, (short)y2));
+                wmf.addRecord(new MoveTo(from.getX(), from.getY()));
+                wmf.addRecord(new LineTo(to.getX(), to.getY()));
             }
         }
         else if("polyline".equals(localName)) {
             Style style = new Style(attrs);
-            StringTokenizer pointsSt = new StringTokenizer(attrs.getValue("points"));
-            PointS[] points = new PointS[pointsSt.countTokens()];
-            for(int i=0; i<points.length; i++) {
-                StringTokenizer ptEntry = new StringTokenizer(pointsSt.nextToken(), ",");
-                short x = (short)parseNumber(ptEntry.nextToken());
-                short y = (short)parseNumber(ptEntry.nextToken());
+            PointS[] points = toPoints(attrs.getValue("points"));
 
-                points[i] = new PointS(x, y);
+            if(points.length > 1) {
+                selectPen(style);
+                wmf.addRecord(new PolyLine(points));
             }
-
-            selectPen(style);
-
-            wmf.addRecord(new PolyLine(points));
         }
         else if("polygon".equals(localName)) {
             Style style = new Style(attrs);
-            StringTokenizer pointsSt = new StringTokenizer(attrs.getValue("points"));
-            PointS[] points = new PointS[pointsSt.countTokens()];
-            for(int i=0; i<points.length; i++) {
-                StringTokenizer ptEntry = new StringTokenizer(pointsSt.nextToken(), ",");
-                short x = (short)parseNumber(ptEntry.nextToken());
-                short y = (short)parseNumber(ptEntry.nextToken());
 
-                points[i] = new PointS(x, y);
+            PointS[] points = toPoints(attrs.getValue("points"));
+
+            if(points.length > 1) {
+                selectPen(style);
+                selectFill(style);
+                selectFillMode(style);
+                wmf.addRecord(new Polygon(points));
             }
-
-            selectPen(style);
-            selectFill(style);
-
-            wmf.addRecord(new Polygon(points));
         }
         else if("text".equals(localName)) {
             // The parser reuses the attributes object, so a copy is needed
@@ -794,15 +1090,20 @@ public class SVG2WMF extends DefaultHandler {
      */
     @Override
     public void endElement(String uri, String localName, String qName) throws SAXException {
-        if("text".equals(localName)) {
+        if(this.notDrawnDepth > 0)
+            this.notDrawnDepth--;
+        else if("text".equals(localName) && (this.textAttrs != null)) {
             Style fontStyle = new Style(this.textAttrs);
             if(!fontStyle.hidden) {
-                short x = (short)((short)parseNumber(this.textAttrs.getValue("x")) - fontStyle.fontSize / 3);
-                short y = (short)((short)parseNumber(this.textAttrs.getValue("y")) - fontStyle.fontSize);
+                PointS position = toPoint(parseDouble(this.textAttrs.getValue("x")) - fontStyle.exactFontSize / 3,
+                        parseDouble(this.textAttrs.getValue("y")) - fontStyle.exactFontSize);
                 this.selectFont(fontStyle);
-                wmf.addRecord(new TextOut(x, y, this.cData.toString()));
+                wmf.addRecord(new TextOut(position.getX(), position.getY(), this.cData.toString()));
             }
+            this.textAttrs = null;
         }
+
+        this.transform = this.transforms.pop();
     }
 
     /**

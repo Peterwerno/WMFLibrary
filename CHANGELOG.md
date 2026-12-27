@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- SVG converter: paths (`path`) with all commands, including curves and arcs
+- SVG converter: transformations (`transform`) for all elements and groups
+- SVG converter: small drawings are stored with a higher resolution, so that
+  coordinates are not rounded to whole SVG units anymore. The coordinates in the
+  WMF file are larger than before, the size of the image is the same.
+- SVG converter: `fill-rule` is supported. Polygons with crossing lines are
+  filled completely by default, as SVG demands.
+- SVG converter: the content of `defs`, `clipPath` and similar elements is not
+  drawn anymore
+
 ## 0.9.0 (2026-12-27)
 
 First release on GitHub. Requires Java 25 or newer. Changes since the alpha
