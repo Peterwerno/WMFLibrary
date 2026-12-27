@@ -1,0 +1,7 @@
+target/
+*.class
+.DS_Store
+# NetBeans user-specific files
+nb-configuration.xml
+nbactions*.xml
+nbproject/private/
