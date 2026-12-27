@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.10.0 (2026-12-27)
 
 - SVG converter: paths (`path`) with all commands, including curves and arcs
 - SVG converter: transformations (`transform`) for all elements and groups
